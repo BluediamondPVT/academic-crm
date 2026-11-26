@@ -87,8 +87,29 @@ export async function POST(req: Request) {
     return response;
 
   } catch (error: any) {
-    // Exact error logging in terminal
+    // Exact error logging in terminal / Vercel Logs
     console.error("🚨 Login API Error:", error.message || error);
-    return sendError("Internal Server Error", 500);
+    
+    const errMsg = (error?.message || "").toLowerCase();
+    const isMongoConnIssue = 
+      errMsg.includes("serverselectionerror") ||
+      errMsg.includes("timed out") ||
+      errMsg.includes("buffering timed out") ||
+      errMsg.includes("connect econnrefused") ||
+      errMsg.includes("whitelist") ||
+      error.name === "MongooseServerSelectionError";
+
+    if (isMongoConnIssue) {
+      return sendError(
+        "Database connection timed out. Please allow IP '0.0.0.0/0' in MongoDB Atlas -> Network Access.",
+        500
+      );
+    }
+
+    if (errMsg.includes("mongodb_uri")) {
+      return sendError("Server Error: MONGODB_URI environment variable is missing on Vercel.", 500);
+    }
+
+    return sendError(error.message || "Internal Server Error", 500);
   }
 }
