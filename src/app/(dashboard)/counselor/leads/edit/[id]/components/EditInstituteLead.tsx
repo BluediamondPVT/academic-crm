@@ -49,6 +49,11 @@ export default function EditInstituteLead({
     enquiredFrom: "",
     status: "New Lead",
     remark: "",
+    courseFee: "",
+    paidAmount: 0,
+    remainingAmount: 0,
+    batchTiming: "",
+    nextDueDate: "",
   });
 
   const [remarkHistory, setRemarkHistory] = useState<any[]>([]);
@@ -84,6 +89,11 @@ export default function EditInstituteLead({
           enquiredFrom: data.enquiredFrom || "",
           status: data.status || "New Lead",
           remark: data.remark || "",
+          courseFee: data.courseFee !== undefined ? String(data.courseFee) : "",
+          paidAmount: Number(data.paidAmount) || 0,
+          remainingAmount: Number(data.remainingAmount) || 0,
+          batchTiming: data.batchTiming || "",
+          nextDueDate: data.nextDueDate ? data.nextDueDate.split("T")[0] : "",
         });
         setRemarkHistory(
           Array.isArray(data.remarkHistory) ? data.remarkHistory : [],
@@ -124,11 +134,20 @@ export default function EditInstituteLead({
 
     setFormLoading(true);
 
+    const submitPayload = {
+      ...formData,
+      courseFee: formData.courseFee !== "" ? Number(formData.courseFee) : 0,
+      remainingAmount:
+        formData.courseFee !== ""
+          ? Math.max(0, Number(formData.courseFee) - Number(formData.paidAmount || 0))
+          : 0,
+    };
+
     try {
       const res = await fetch(`/api/institute/students/${studentId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submitPayload),
       });
 
       if (res.ok) {
@@ -493,7 +512,64 @@ export default function EditInstituteLead({
           />
         </div>
 
-        {/* Row 9: Remark Notes */}
+        {/* Row 9: Course Fee & Batch Configuration */}
+        <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              Fee &amp; Batch Configuration
+            </span>
+            {formData.paidAmount > 0 && (
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                Paid: ₹{Number(formData.paidAmount).toLocaleString("en-IN")}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Total Course Fee (₹)
+              </label>
+              <input
+                type="number"
+                name="courseFee"
+                value={formData.courseFee}
+                onChange={handleChange}
+                placeholder="e.g. 25000"
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Batch Timing / Schedule
+              </label>
+              <input
+                type="text"
+                name="batchTiming"
+                value={formData.batchTiming}
+                onChange={handleChange}
+                placeholder="e.g. Morning 10:00 AM - 12:00 PM"
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Next Installment Due Date
+              </label>
+              <input
+                type="date"
+                name="nextDueDate"
+                value={formData.nextDueDate}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Row 10: Remark Notes */}
         <div>
           <label className="block text-xs font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
             <MessageCircle className="h-3.5 w-3.5 text-indigo-600" />

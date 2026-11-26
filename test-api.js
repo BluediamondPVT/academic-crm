@@ -2,7 +2,7 @@ fetch("http://localhost:3001/api/leads/external", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "x-api-key": "my-super-secret-landing-page-key-123"
+    "x-api-key": process.env.EXTERNAL_LEAD_API_KEY || "bdit_lead_ingest_sec_key_2026"
   },
   body: JSON.stringify({
     name: "Test Node",

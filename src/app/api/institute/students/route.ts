@@ -125,6 +125,11 @@ export async function POST(req: NextRequest) {
       status,
       remark,
       courseFee,
+      paidAmount,
+      paymentMode,
+      transactionId,
+      batchTiming,
+      nextDueDate,
     } = body;
 
     // Validate required fields
@@ -166,6 +171,21 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const numFee = Number(courseFee) || 0;
+    const numPaid = Number(paidAmount) || 0;
+    const initialPayments: any[] = [];
+    if (numPaid > 0) {
+      initialPayments.push({
+        amount: numPaid,
+        paymentMode: paymentMode || "Cash",
+        transactionId: transactionId || "",
+        date: new Date(),
+        remark: remark || "Initial Admission Payment",
+        recordedBy: counselorName,
+        nextDueDate: nextDueDate ? new Date(nextDueDate) : undefined,
+      });
+    }
+
     const newStudent = await InstituteStudent.create({
       firstName: firstName.trim(),
       middleName: middleName ? middleName.trim() : "",
@@ -191,9 +211,13 @@ export async function POST(req: NextRequest) {
       remark: remark ? remark.trim() : "",
       remarkUpdatedAt: remark ? new Date() : undefined,
       remarkHistory: initialRemarkHistory,
-      courseFee: Number(courseFee) || 0,
-      paidAmount: 0,
-      remainingAmount: Number(courseFee) || 0,
+      courseFee: numFee,
+      paidAmount: numPaid,
+      remainingAmount: Math.max(0, numFee - numPaid),
+      batchTiming: batchTiming ? batchTiming.trim() : "",
+      nextDueDate: nextDueDate ? new Date(nextDueDate) : undefined,
+      admissionDate: status === "Admission" ? new Date() : undefined,
+      payments: initialPayments,
     });
 
     return NextResponse.json(newStudent, { status: 201 });

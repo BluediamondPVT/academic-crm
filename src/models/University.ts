@@ -64,11 +64,8 @@ const UniversitySchema: Schema = new Schema(
   { timestamps: true }
 );
 
-// Clear cached model to ensure schema updates are applied during hot-reload/development
-if (mongoose.models.University) {
-  delete mongoose.models.University;
-}
-
-const University = mongoose.model<IUniversity>('University', UniversitySchema);
+const University =
+  (mongoose.models.University as mongoose.Model<IUniversity>) ||
+  mongoose.model<IUniversity>('University', UniversitySchema);
 
 export default University;

@@ -7,6 +7,18 @@ export interface IInstituteRemarkHistory {
   updatedBy?: string;
 }
 
+export interface IInstitutePayment {
+  _id?: string;
+  paymentType?: string;
+  amount: number;
+  paymentMode: string;
+  transactionId?: string;
+  date: Date;
+  nextDueDate?: Date;
+  remark?: string;
+  recordedBy?: string;
+}
+
 export interface IInstituteStudent extends Document {
   firstName: string;
   middleName?: string;
@@ -35,6 +47,10 @@ export interface IInstituteStudent extends Document {
   courseFee?: number;
   paidAmount?: number;
   remainingAmount?: number;
+  batchTiming?: string;
+  nextDueDate?: Date;
+  admissionDate?: Date;
+  payments?: IInstitutePayment[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -94,9 +110,28 @@ const InstituteStudentSchema: Schema = new Schema(
     courseFee: { type: Number, default: 0 },
     paidAmount: { type: Number, default: 0 },
     remainingAmount: { type: Number, default: 0 },
+    batchTiming: { type: String, trim: true },
+    nextDueDate: { type: Date },
+    admissionDate: { type: Date },
+    payments: [
+      {
+        paymentType: { type: String, default: 'Installment' },
+        amount: { type: Number, required: true },
+        paymentMode: { type: String, default: 'UPI' },
+        transactionId: { type: String, trim: true },
+        date: { type: Date, default: Date.now },
+        nextDueDate: { type: Date },
+        remark: { type: String, trim: true },
+        recordedBy: { type: String, trim: true },
+      },
+    ],
   },
   { timestamps: true },
 );
+
+InstituteStudentSchema.index({ counselorId: 1, status: 1, createdAt: -1 });
+InstituteStudentSchema.index({ branch: 1, status: 1 });
+InstituteStudentSchema.index({ mobile: 1 });
 
 InstituteStudentSchema.pre("save", function (this: any) {
   if (
@@ -109,13 +144,11 @@ InstituteStudentSchema.pre("save", function (this: any) {
   }
 });
 
-if (mongoose.models.InstituteStudent) {
-  delete mongoose.models.InstituteStudent;
-}
-
-const InstituteStudent = mongoose.model<IInstituteStudent>(
-  "InstituteStudent",
-  InstituteStudentSchema,
-);
+const InstituteStudent =
+  (mongoose.models.InstituteStudent as mongoose.Model<IInstituteStudent>) ||
+  mongoose.model<IInstituteStudent>(
+    "InstituteStudent",
+    InstituteStudentSchema,
+  );
 
 export default InstituteStudent;

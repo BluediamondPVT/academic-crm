@@ -5,11 +5,16 @@ import { verifyApiAuth } from '@/utils/authGuard';
 import { ROLES } from '@/config/roles';
 
 export async function GET(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectToDatabase();
+    const auth = await verifyApiAuth(req);
+    if (auth.error || !auth.user) {
+      return NextResponse.json({ error: auth.error || 'Unauthorized' }, { status: 401 });
+    }
+
     const { id } = await params;
 
     if (!id) {
@@ -30,11 +35,16 @@ export async function GET(
 }
 
 export async function PUT(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectToDatabase();
+    const auth = await verifyApiAuth(req);
+    if (auth.error || !auth.user || auth.user.role !== ROLES.ADMIN) {
+      return NextResponse.json({ error: "Unauthorized. Admin access required." }, { status: 403 });
+    }
+
     const { id } = await params;
 
     if (!id) {

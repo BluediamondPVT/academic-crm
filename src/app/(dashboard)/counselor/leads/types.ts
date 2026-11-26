@@ -96,6 +96,18 @@ export interface InstituteRemarkHistory {
   updatedBy?: string;
 }
 
+export interface InstitutePaymentEntry {
+  _id?: string;
+  paymentType?: string;
+  amount: number;
+  paymentMode: string;
+  transactionId?: string;
+  date: string;
+  nextDueDate?: string;
+  remark?: string;
+  recordedBy?: string;
+}
+
 export interface InstituteRecord {
   _id?: string;
   id?: string;
@@ -126,6 +138,10 @@ export interface InstituteRecord {
   paidAmount?: number;
   remainingAmount?: number;
   branch?: string;
+  batchTiming?: string;
+  nextDueDate?: string;
+  admissionDate?: string;
+  payments?: InstitutePaymentEntry[];
   createdAt: string;
   updatedAt?: string;
 }

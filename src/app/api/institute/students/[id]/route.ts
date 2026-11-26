@@ -135,11 +135,45 @@ export async function PATCH(
       "courseFee",
       "paidAmount",
       "remainingAmount",
+      "batchTiming",
+      "nextDueDate",
+      "admissionDate",
     ];
 
     for (const field of updatableFields) {
       if (body[field] !== undefined) {
         (student as any)[field] = body[field];
+      }
+    }
+
+    // Set admissionDate if transitioning to Admission
+    if (body.status === "Admission" && !student.admissionDate) {
+      student.admissionDate = new Date();
+    }
+
+    // Handle payment transaction / installment
+    if (body.paymentTransaction && Number(body.paymentTransaction.amount) > 0) {
+      student.payments = student.payments || [];
+      const payAmount = Number(body.paymentTransaction.amount) || 0;
+      student.payments.push({
+        paymentType: body.paymentTransaction.paymentType || "Installment",
+        amount: payAmount,
+        paymentMode: body.paymentTransaction.paymentMode || "UPI",
+        transactionId: body.paymentTransaction.transactionId || "",
+        date: body.paymentTransaction.date ? new Date(body.paymentTransaction.date) : new Date(),
+        nextDueDate: body.paymentTransaction.nextDueDate ? new Date(body.paymentTransaction.nextDueDate) : undefined,
+        remark: body.paymentTransaction.remark || "",
+        recordedBy: userName,
+      });
+
+      // Recalculate total paid & remaining amount
+      const totalPaidSoFar = student.payments.reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0);
+      student.paidAmount = totalPaidSoFar;
+      if (student.courseFee !== undefined && student.courseFee !== null) {
+        student.remainingAmount = Math.max(0, Number(student.courseFee) - totalPaidSoFar);
+      }
+      if (body.paymentTransaction.nextDueDate) {
+        student.nextDueDate = new Date(body.paymentTransaction.nextDueDate);
       }
     }
 
@@ -191,6 +225,11 @@ export async function DELETE(
       if (!isOwner) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
+    } else if (auth.user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Forbidden: Only administrators can delete student records" },
+        { status: 403 },
+      );
     }
 
     await InstituteStudent.findByIdAndDelete(id);

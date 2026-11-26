@@ -75,8 +75,14 @@ export default function UniversitiesDashboard() {
   const [formLoading, setFormLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    const roleCookie = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('userRole='))
+      ?.split('=')[1];
+    setIsAdmin(roleCookie === 'ADMIN');
     fetchUniversities();
   }, []);
 
@@ -272,13 +278,15 @@ export default function UniversitiesDashboard() {
             <option>Online</option>
             <option>Distance</option>
           </select>
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="px-5 py-2.5 bg-[#112a46] hover:bg-[#1a3d66] text-white text-sm font-semibold rounded-xl shadow-md transition-colors flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Add University
-          </button>
+          {isAdmin && (
+            <button 
+              onClick={() => setIsModalOpen(true)}
+              className="px-5 py-2.5 bg-[#112a46] hover:bg-[#1a3d66] text-white text-sm font-semibold rounded-xl shadow-md transition-colors flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Add University
+            </button>
+          )}
         </div>
       </div>
 
@@ -408,13 +416,15 @@ export default function UniversitiesDashboard() {
                           <Eye className="h-3.5 w-3.5" />
                           View
                         </Link>
-                        <Link
-                          href={`/admin/universities/edit/${uni._id}`}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-lg transition-colors shadow-xs"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                          Edit
-                        </Link>
+                        {isAdmin && (
+                          <Link
+                            href={`/admin/universities/edit/${uni._id}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold rounded-lg transition-colors shadow-xs"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                            Edit
+                          </Link>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -279,6 +279,8 @@ export async function DELETE(
       if (!isOwner) {
         return NextResponse.json({ error: 'Forbidden: You do not have permission to delete this student record' }, { status: 403 });
       }
+    } else if (auth.user.role !== 'ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: Only administrators can delete student records' }, { status: 403 });
     }
 
     await Student.findByIdAndDelete(id);

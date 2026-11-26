@@ -36,6 +36,11 @@ export async function POST(req: Request) {
       return sendError("Invalid email or password", 401);
     }
 
+    // Check if account is active
+    if (user.isActive === false) {
+      return sendError("Your account has been deactivated. Please contact administrator.", 403);
+    }
+
     // Check if JWT_SECRET exists
     if (!process.env.JWT_SECRET) {
       console.error("CRITICAL: JWT_SECRET is missing in .env");

@@ -40,10 +40,15 @@ export default function Sidebar({ role }: SidebarProps) {
     // Non-admin roles check their tasks
     if (role === "ADMIN") return;
 
+    let isMounted = true;
+
     const checkTasks = async () => {
+      // Avoid querying database if browser tab is hidden/backgrounded
+      if (typeof document !== 'undefined' && document.hidden) return;
+
       try {
         const res = await fetch("/api/workspace/tasks");
-        if (res.ok) {
+        if (res.ok && isMounted) {
           const data = await res.json();
           if (data.success && Array.isArray(data.data)) {
             const pending = data.data.filter(
@@ -59,8 +64,17 @@ export default function Sidebar({ role }: SidebarProps) {
     };
 
     checkTasks();
-    const interval = setInterval(checkTasks, 15000);
-    return () => clearInterval(interval);
+
+    // Smart polling: 45 seconds interval + instant sync on window focus
+    const interval = setInterval(checkTasks, 45000);
+    const handleFocus = () => checkTasks();
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [role, pathname]);
 
   const handleLogout = async () => {

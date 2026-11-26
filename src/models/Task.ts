@@ -65,6 +65,9 @@ const taskSchema = new Schema(
   { timestamps: true }
 );
 
+taskSchema.index({ assignee: 1, status: 1, createdAt: -1 });
+taskSchema.index({ status: 1, priority: 1 });
+
 if (models.Task && !(models.Task.schema as any).paths['messages']) {
   delete (models as any).Task;
 }

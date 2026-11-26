@@ -20,12 +20,16 @@ import {
   DollarSign,
   TrendingUp,
   Eye,
-  Edit
+  Edit,
+  Printer,
+  CreditCard
 } from 'lucide-react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { InstituteRecord } from '../counselor/leads/types';
 import { INSTITUTE_BRANCHES, INSTITUTE_COURSES } from '../counselor/leads/constants';
+import InstitutePaySlipModal from '@/components/common/InstitutePaySlipModal';
+import InstituteInstallmentModal from '../counselor/leads/components/InstituteInstallmentModal';
 
 export default function InstituteAdmissionsPage() {
   const [students, setStudents] = useState<InstituteRecord[]>([]);
@@ -38,9 +42,37 @@ export default function InstituteAdmissionsPage() {
   const [endDate, setEndDate] = useState('');
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
 
-  // ⚙️ Toggles (Stats Matrix and Actions hidden as per user request, easily re-enabled when needed)
-  const SHOW_STATS_MATRIX = false;
-  const SHOW_ACTIONS = false;
+  // ⚙️ Toggles
+  const SHOW_STATS_MATRIX = true;
+  const SHOW_ACTIONS = true;
+
+  // 🧾 Installment & Pay Slip Modal State
+  const [installmentRecord, setInstallmentRecord] = useState<InstituteRecord | null>(null);
+  const [paySlipRecord, setPaySlipRecord] = useState<InstituteRecord | null>(null);
+  const [latestPaymentForSlip, setLatestPaymentForSlip] = useState<any>(null);
+
+  const handleInstallmentSuccess = (updatedStudent: InstituteRecord, paymentPayload: any) => {
+    setStudents(prev =>
+      prev.map(r => ((r._id === updatedStudent._id || r.id === updatedStudent._id) ? updatedStudent : r))
+    );
+    setLatestPaymentForSlip(paymentPayload);
+    setPaySlipRecord(updatedStudent);
+    fetchAdmissions();
+  };
+
+  const handlePrintPaySlip = (record: InstituteRecord) => {
+    const lastPayment = Array.isArray(record.payments) && record.payments.length > 0
+      ? record.payments[record.payments.length - 1]
+      : {
+          amount: Number(record.paidAmount) || 0,
+          paymentMode: 'Cash / Transfer',
+          date: record.updatedAt || record.createdAt,
+          nextDueDate: record.nextDueDate,
+          remark: record.remark,
+        };
+    setLatestPaymentForSlip(lastPayment);
+    setPaySlipRecord(record);
+  };
 
   const downloadMenuRef = useRef<HTMLDivElement>(null);
 
@@ -632,6 +664,9 @@ export default function InstituteAdmissionsPage() {
                   Admission Date
                 </th>
                 <th className="px-3.5 py-3.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
+                  Fee Status
+                </th>
+                <th className="px-3.5 py-3.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
                   Counselor
                 </th>
                 <th className="px-3.5 py-3.5 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
@@ -648,14 +683,14 @@ export default function InstituteAdmissionsPage() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={SHOW_ACTIONS ? 11 : 10} className="px-6 py-16 text-center text-gray-500">
+                  <td colSpan={SHOW_ACTIONS ? 12 : 11} className="px-6 py-16 text-center text-gray-500">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-indigo-600" />
                     Loading confirmed institute admissions...
                   </td>
                 </tr>
               ) : filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={SHOW_ACTIONS ? 11 : 10} className="px-6 py-16 text-center text-gray-500">
+                  <td colSpan={SHOW_ACTIONS ? 12 : 11} className="px-6 py-16 text-center text-gray-500">
                     <div className="max-w-sm mx-auto py-4">
                       <Laptop className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                       <p className="font-bold text-gray-700">No confirmed institute admissions</p>
@@ -784,6 +819,32 @@ export default function InstituteAdmissionsPage() {
                         </div>
                       </td>
 
+                      {/* Fee Status & Balance */}
+                      <td className="px-3.5 py-3.5">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#112a46]">
+                            <span>₹{Number(student.paidAmount || 0).toLocaleString('en-IN')}</span>
+                            <span className="text-[10px] font-normal text-gray-400">/ ₹{Number(student.courseFee || 0).toLocaleString('en-IN')}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            {Number(student.remainingAmount ?? (Number(student.courseFee || 0) - Number(student.paidAmount || 0))) > 0 ? (
+                              <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
+                                Due: ₹{Number(student.remainingAmount ?? (Number(student.courseFee || 0) - Number(student.paidAmount || 0))).toLocaleString('en-IN')}
+                              </span>
+                            ) : (
+                              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                                Fully Paid
+                              </span>
+                            )}
+                          </div>
+                          {student.batchTiming && (
+                            <span className="text-[9px] font-medium text-slate-500">
+                              Batch: {student.batchTiming}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
                       {/* Counselor / Entry By */}
                       <td className="px-3.5 py-3.5">
                         <div className="flex flex-col gap-0.5">
@@ -821,25 +882,52 @@ export default function InstituteAdmissionsPage() {
                         </div>
                       </td>
 
-                      {/* Actions (Hidden as requested) */}
+                      {/* Actions */}
                       {SHOW_ACTIONS && (
                         <td className="px-3.5 py-3.5 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Link
-                              href={`/counselor/leads/view/${recordId}?track=institute&from=institutes`}
-                              className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
-                              title="View Student Details"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Link>
-                            <Link
-                              href={`/counselor/leads/edit/${recordId}?track=institute&from=institutes`}
-                              className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
-                              title="Edit Student Profile"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Link>
-                          </div>
+                          {(() => {
+                            const fee = Number(student.courseFee) || 0;
+                            const paid = Number(student.paidAmount) || 0;
+                            const balance = student.remainingAmount !== undefined ? Number(student.remainingAmount) : Math.max(0, fee - paid);
+
+                            return (
+                              <div className="flex items-center justify-end gap-1">
+                                {balance > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setInstallmentRecord(student)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg shadow-2xs transition-all cursor-pointer mr-0.5"
+                                    title={`Collect Next Installment (Balance: ₹${balance.toLocaleString('en-IN')})`}
+                                  >
+                                    <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
+                                    <span>+ Fee</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handlePrintPaySlip(student)}
+                                  className="p-1.5 text-gray-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all cursor-pointer"
+                                  title="Print Pay Slip / Receipt"
+                                >
+                                  <Printer className="h-4 w-4 text-emerald-600" />
+                                </button>
+                                <Link
+                                  href={`/counselor/leads/view/${recordId}?track=institute&from=institutes`}
+                                  className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                                  title="View Student Details"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Link>
+                                <Link
+                                  href={`/counselor/leads/edit/${recordId}?track=institute&from=institutes`}
+                                  className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                                  title="Edit Student Profile"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Link>
+                              </div>
+                            );
+                          })()}
                         </td>
                       )}
                     </tr>
@@ -850,6 +938,29 @@ export default function InstituteAdmissionsPage() {
           </table>
         </div>
       </div>
+
+      {/* 💳 Institute Installment Collection Modal */}
+      {installmentRecord && (
+        <InstituteInstallmentModal
+          student={installmentRecord}
+          isOpen={!!installmentRecord}
+          onClose={() => setInstallmentRecord(null)}
+          onSuccess={handleInstallmentSuccess}
+        />
+      )}
+
+      {/* 🧾 Pay Slip Printable Modal */}
+      {paySlipRecord && (
+        <InstitutePaySlipModal
+          isOpen={!!paySlipRecord}
+          onClose={() => {
+            setPaySlipRecord(null);
+            setLatestPaymentForSlip(null);
+          }}
+          student={paySlipRecord}
+          payment={latestPaymentForSlip}
+        />
+      )}
     </div>
   );
 }

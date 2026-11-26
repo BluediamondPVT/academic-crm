@@ -77,10 +77,18 @@ export default function EditUniversityPage() {
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
+    const roleCookie = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('userRole='))
+      ?.split('=')[1];
+    if (roleCookie && roleCookie !== 'ADMIN') {
+      router.replace(`/admin/universities/view/${id}`);
+      return;
+    }
     if (id) {
       fetchUniversityDetails(id);
     }
-  }, [id]);
+  }, [id, router]);
 
   const fetchUniversityDetails = async (universityId: string) => {
     setLoadingData(true);

@@ -7,6 +7,9 @@ import { INSTITUTE_COURSES, INSTITUTE_BRANCHES, DEFAULT_INSTITUTE_RECORDS } from
 import TrackSwitcherTabs from './components/TrackSwitcherTabs';
 import AcademicView from './components/AcademicView';
 import InstituteView from './components/InstituteView';
+import InstituteAdmissionModal from './components/InstituteAdmissionModal';
+import InstituteInstallmentModal from './components/InstituteInstallmentModal';
+import InstitutePaySlipModal from '@/components/common/InstitutePaySlipModal';
 
 export default function CounselorStudentsPage() {
   const router = useRouter();
@@ -41,6 +44,44 @@ export default function CounselorStudentsPage() {
   const [instituteFilterBranch, setInstituteFilterBranch] = useState('ALL');
   const [instituteFilterSource, setInstituteFilterSource] = useState('ALL');
   const [instituteFilterStatus, setInstituteFilterStatus] = useState('ALL');
+
+  // BDIT Admission, Installment & Pay Slip Modals
+  const [admittingRecord, setAdmittingRecord] = useState<InstituteRecord | null>(null);
+  const [installmentRecord, setInstallmentRecord] = useState<InstituteRecord | null>(null);
+  const [paySlipRecord, setPaySlipRecord] = useState<InstituteRecord | null>(null);
+  const [latestPaymentForSlip, setLatestPaymentForSlip] = useState<any>(null);
+
+  const handleAdmissionSuccess = (updatedStudent: InstituteRecord, paymentPayload?: any) => {
+    setInstituteRecords(prev =>
+      prev.map(r => ((r._id === updatedStudent._id || r.id === updatedStudent._id) ? updatedStudent : r))
+    );
+    setLatestPaymentForSlip(paymentPayload || null);
+    setPaySlipRecord(updatedStudent);
+    loadInstituteRecords();
+  };
+
+  const handleInstallmentSuccess = (updatedStudent: InstituteRecord, paymentPayload: any) => {
+    setInstituteRecords(prev =>
+      prev.map(r => ((r._id === updatedStudent._id || r.id === updatedStudent._id) ? updatedStudent : r))
+    );
+    setLatestPaymentForSlip(paymentPayload);
+    setPaySlipRecord(updatedStudent);
+    loadInstituteRecords();
+  };
+
+  const handlePrintPaySlip = (record: InstituteRecord) => {
+    const lastPayment = Array.isArray(record.payments) && record.payments.length > 0
+      ? record.payments[record.payments.length - 1]
+      : {
+          amount: Number(record.paidAmount) || 0,
+          paymentMode: 'Cash / Transfer',
+          date: record.updatedAt || record.createdAt,
+          nextDueDate: record.nextDueDate,
+          remark: record.remark,
+        };
+    setLatestPaymentForSlip(lastPayment);
+    setPaySlipRecord(record);
+  };
 
   useEffect(() => {
     setIsAdmin(document.cookie.includes('userRole=ADMIN'));
@@ -88,6 +129,15 @@ export default function CounselorStudentsPage() {
   };
 
   const handleInstituteStatusUpdate = async (recordId: string, newStatus: string) => {
+    // If transitioning to Admission, prompt the Admission & Fee modal for structured data
+    if (newStatus === 'Admission') {
+      const rec = instituteRecords.find(r => r._id === recordId || r.id === recordId);
+      if (rec) {
+        setAdmittingRecord(rec);
+        return;
+      }
+    }
+
     // Optimistic UI update
     setInstituteRecords(prev =>
       prev.map(r => ((r._id === recordId || r.id === recordId) ? { ...r, status: newStatus } : r))
@@ -300,6 +350,42 @@ export default function CounselorStudentsPage() {
           onEditRecord={handleEditInstituteStudent}
           onDeleteRecord={handleInstituteDelete}
           onUpdateStatus={handleInstituteStatusUpdate}
+          onAdmitRecord={(record) => setAdmittingRecord(record)}
+          onPrintPaySlip={handlePrintPaySlip}
+          onCollectInstallment={(record) => setInstallmentRecord(record)}
+        />
+      )}
+
+      {/* 🎓 Institute Convert to Admission Modal */}
+      {admittingRecord && (
+        <InstituteAdmissionModal
+          student={admittingRecord}
+          isOpen={!!admittingRecord}
+          onClose={() => setAdmittingRecord(null)}
+          onSuccess={handleAdmissionSuccess}
+        />
+      )}
+
+      {/* 💳 Institute Installment Collection Modal */}
+      {installmentRecord && (
+        <InstituteInstallmentModal
+          student={installmentRecord}
+          isOpen={!!installmentRecord}
+          onClose={() => setInstallmentRecord(null)}
+          onSuccess={handleInstallmentSuccess}
+        />
+      )}
+
+      {/* 🧾 Institute Printable Pay Slip Modal */}
+      {paySlipRecord && (
+        <InstitutePaySlipModal
+          isOpen={!!paySlipRecord}
+          onClose={() => {
+            setPaySlipRecord(null);
+            setLatestPaymentForSlip(null);
+          }}
+          student={paySlipRecord}
+          payment={latestPaymentForSlip}
         />
       )}
     </div>

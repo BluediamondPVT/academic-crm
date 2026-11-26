@@ -113,16 +113,16 @@ const StudentSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+StudentSchema.index({ counselorId: 1, status: 1, createdAt: -1 });
+StudentSchema.index({ status: 1, createdAt: -1 });
+StudentSchema.index({ phoneNumber: 1 });
+
 StudentSchema.pre('save', function (this: any) {
   if (this.isModified('remark') && this.remark && typeof this.remark === 'string' && this.remark.trim() !== '') {
     this.remarkUpdatedAt = new Date();
   }
 });
 
-if (mongoose.models.Student) {
-  delete mongoose.models.Student;
-}
-
-const Student = mongoose.model<IStudent>('Student', StudentSchema);
+const Student = (mongoose.models.Student as mongoose.Model<IStudent>) || mongoose.model<IStudent>('Student', StudentSchema);
 
 export default Student;

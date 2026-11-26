@@ -9,6 +9,10 @@ import {
   Eye,
   Edit,
   Trash2,
+  CheckCircle2,
+  Printer,
+  FileText,
+  CreditCard,
 } from 'lucide-react';
 import { InstituteRecord } from '../types';
 
@@ -19,6 +23,9 @@ interface InstituteTableProps {
   onSelectRecord?: (record: InstituteRecord) => void;
   onEditRecord?: (record: InstituteRecord) => void;
   onDeleteRecord?: (record: InstituteRecord) => void;
+  onAdmitRecord?: (record: InstituteRecord) => void;
+  onPrintPaySlip?: (record: InstituteRecord) => void;
+  onCollectInstallment?: (record: InstituteRecord) => void;
 }
 
 const getInstituteStatusBadge = (status: string) => {
@@ -57,6 +64,9 @@ export default function InstituteTable({
   onSelectRecord,
   onEditRecord,
   onDeleteRecord,
+  onAdmitRecord,
+  onPrintPaySlip,
+  onCollectInstallment,
 }: InstituteTableProps) {
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -221,13 +231,42 @@ export default function InstituteTable({
 
                     {/* Status */}
                     <td className="px-4 py-4">
-                      <span
-                        className={`inline-block px-2.5 py-1 text-xs font-bold rounded-lg border ${getInstituteStatusBadge(
-                          r.status || 'New Lead'
-                        )}`}
-                      >
-                        {r.status || 'New Lead'}
-                      </span>
+                      {(() => {
+                        const fee = Number(r.courseFee) || 0;
+                        const paid = Number(r.paidAmount) || 0;
+                        const balance = r.remainingAmount !== undefined ? Number(r.remainingAmount) : Math.max(0, fee - paid);
+
+                        return (
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className={`inline-block px-2.5 py-1 text-xs font-bold rounded-lg border ${getInstituteStatusBadge(
+                                r.status || 'New Lead'
+                              )}`}
+                            >
+                              {r.status || 'New Lead'}
+                            </span>
+                            {r.status === 'Admission' && (fee > 0 || paid > 0) && (
+                              <button
+                                type="button"
+                                onClick={() => balance > 0 && onCollectInstallment ? onCollectInstallment(r) : onPrintPaySlip?.(r)}
+                                title={balance > 0 ? `Outstanding: ₹${balance.toLocaleString('en-IN')}. Click to record next installment.` : 'Fully Paid. Click to print receipt.'}
+                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border transition-all cursor-pointer flex items-center gap-1 ${
+                                  balance > 0
+                                    ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border-amber-300'
+                                    : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-300'
+                                }`}
+                              >
+                                <span>₹{paid.toLocaleString('en-IN')} / ₹{fee.toLocaleString('en-IN')}</span>
+                                {balance > 0 ? (
+                                  <span className="text-[9px] bg-amber-200/60 text-amber-900 px-1 rounded font-bold">Due: ₹{balance.toLocaleString('en-IN')}</span>
+                                ) : (
+                                  <span className="text-[9px] text-emerald-600 font-bold">✓ Paid</span>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     {/* Latest Update / Remark */}
@@ -262,7 +301,51 @@ export default function InstituteTable({
 
                     {/* Actions */}
                     <td className="px-4 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                      {(() => {
+                        const fee = Number(r.courseFee) || 0;
+                        const paid = Number(r.paidAmount) || 0;
+                        const balance = r.remainingAmount !== undefined ? Number(r.remainingAmount) : Math.max(0, fee - paid);
+
+                        return (
+                          <div className="flex items-center justify-end gap-1.5">
+                            {/* Quick Admit Button if not yet Admitted */}
+                            {r.status !== 'Admission' && onAdmitRecord && (
+                              <button
+                                type="button"
+                                onClick={() => onAdmitRecord(r)}
+                                title="Convert to Confirmed Admission"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 rounded-lg shadow-xs transition-all cursor-pointer mr-1"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Admit</span>
+                              </button>
+                            )}
+
+                            {/* Collect Next Installment Button if Admitted and Balance > 0 */}
+                            {r.status === 'Admission' && balance > 0 && onCollectInstallment && (
+                              <button
+                                type="button"
+                                onClick={() => onCollectInstallment(r)}
+                                title={`Collect Next Installment (Balance: ₹${balance.toLocaleString('en-IN')})`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 active:scale-95 rounded-lg shadow-2xs transition-all cursor-pointer mr-0.5"
+                              >
+                                <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>+ Fee</span>
+                              </button>
+                            )}
+
+                            {/* Pay Slip Print Button if Admitted */}
+                            {r.status === 'Admission' && onPrintPaySlip && (
+                              <button
+                                type="button"
+                                onClick={() => onPrintPaySlip(r)}
+                                title="Print Student Pay Slip / Receipt"
+                                className="p-2 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                              >
+                                <Printer className="h-4 w-4" />
+                              </button>
+                            )}
+
                         {onSelectRecord && (
                           <button
                             type="button"
@@ -294,7 +377,9 @@ export default function InstituteTable({
                           </button>
                         )}
                       </div>
-                    </td>
+                    );
+                  })()}
+                </td>
                   </tr>
                 );
               })

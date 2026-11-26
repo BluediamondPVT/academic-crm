@@ -17,11 +17,17 @@ export async function OPTIONS() {
 export async function POST(req: NextRequest) {
   try {
     // 1. Verify API Key for security
-    // In production, set EXTERNAL_LEAD_API_KEY in your .env file
-    const EXPECTED_API_KEY = process.env.EXTERNAL_LEAD_API_KEY || 'my-super-secret-landing-page-key-123';
+    const EXPECTED_API_KEY = process.env.EXTERNAL_LEAD_API_KEY;
+    if (!EXPECTED_API_KEY) {
+      console.error('CRITICAL: EXTERNAL_LEAD_API_KEY is not defined in server environment');
+      return NextResponse.json(
+        { error: 'Server configuration error.' },
+        { status: 500, headers: corsHeaders }
+      );
+    }
     
     const providedApiKey = req.headers.get('x-api-key');
-    if (providedApiKey !== EXPECTED_API_KEY) {
+    if (!providedApiKey || providedApiKey !== EXPECTED_API_KEY) {
       return NextResponse.json(
         { error: 'Unauthorized. Invalid API Key.' },
         { status: 401, headers: corsHeaders }
