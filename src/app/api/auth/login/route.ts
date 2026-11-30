@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     }
 
     if (errMsg.includes("mongodb_uri")) {
-      return sendError("Server Error: MONGODB_URI environment variable is missing on Vercel.", 500);
+      return sendError("Server Error: MONGODB_URI environment variable is missing in .env.local or deployment.", 500);
     }
 
     return sendError(error.message || "Internal Server Error", 500);

@@ -19,8 +19,11 @@ import {
   Printer,
   CreditCard,
   CheckCircle2,
+  CheckCircle,
+  Send,
 } from "lucide-react";
 import { InstituteRecord, InstituteRemarkHistory, InstitutePaymentEntry } from "../../../types";
+import { INSTITUTE_STATUSES } from "../../../constants";
 import InstitutePaySlipModal from "@/components/common/InstitutePaySlipModal";
 import InstituteAdmissionModal from "../../../components/InstituteAdmissionModal";
 import InstituteInstallmentModal from "../../../components/InstituteInstallmentModal";
@@ -74,6 +77,13 @@ export default function InstituteViewLead({
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
   const [showInstallmentModal, setShowInstallmentModal] = useState(false);
 
+  // Inline Quick Counselor Update state
+  const [currentStatus, setCurrentStatus] = useState<string>("New Lead");
+  const [newRemark, setNewRemark] = useState<string>("");
+  const [savingUpdate, setSavingUpdate] = useState<boolean>(false);
+  const [updateSuccess, setUpdateSuccess] = useState<boolean>(false);
+  const [updateError, setUpdateError] = useState<string>("");
+
   const handlePrintSlip = (payment?: InstitutePaymentEntry) => {
     setSelectedPayment(payment || null);
     setShowPaySlip(true);
@@ -92,6 +102,7 @@ export default function InstituteViewLead({
       if (res.ok) {
         const data = await res.json();
         setStudent(data);
+        setCurrentStatus(data.status || "New Lead");
       } else {
         setError("Failed to fetch student record details.");
       }
@@ -100,6 +111,47 @@ export default function InstituteViewLead({
       setError("An error occurred while loading student details.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleStatusChange = (newStatus: string) => {
+    setCurrentStatus(newStatus);
+    if (newStatus === "Admission" && student?.status !== "Admission") {
+      setShowAdmissionModal(true);
+    }
+  };
+
+  const handleSaveQuickUpdate = async () => {
+    if (!student) return;
+    setSavingUpdate(true);
+    setUpdateError("");
+    setUpdateSuccess(false);
+
+    try {
+      const res = await fetch(`/api/institute/students/${student._id || student.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: currentStatus,
+          remark: newRemark.trim() || student.remark,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to update counselor log");
+      }
+
+      const updated = await res.json();
+      setStudent(updated);
+      setCurrentStatus(updated.status || currentStatus);
+      setNewRemark("");
+      setUpdateSuccess(true);
+      setTimeout(() => setUpdateSuccess(false), 3000);
+    } catch (err: any) {
+      setUpdateError(err.message || "Failed to save update");
+    } finally {
+      setSavingUpdate(false);
     }
   };
 
@@ -550,6 +602,79 @@ export default function InstituteViewLead({
               )}
             </div>
 
+            {/* 📝 Quick Status & Remark Update Box */}
+            <div className="p-4 bg-slate-50/90 rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Send className="h-3.5 w-3.5 text-indigo-600" />
+                  Quick Counselor Update
+                </span>
+                {updateSuccess && (
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 animate-in fade-in">
+                    ✓ Updated
+                  </span>
+                )}
+              </div>
+
+              {updateError && (
+                <div className="p-2 text-xs bg-red-50 text-red-700 rounded-lg border border-red-200">
+                  {updateError}
+                </div>
+              )}
+
+              {/* Status Dropdown */}
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                  Enquiry Status
+                </label>
+                <select
+                  value={currentStatus}
+                  onChange={(e) => handleStatusChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-2xs"
+                >
+                  {INSTITUTE_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Counselor Note Input */}
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                  Counselor Remark / Update Note
+                </label>
+                <textarea
+                  rows={2}
+                  value={newRemark}
+                  onChange={(e) => setNewRemark(e.target.value)}
+                  placeholder="Type calling update or follow-up note..."
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-800 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y shadow-2xs"
+                />
+              </div>
+
+              {/* Submit Update Button */}
+              <button
+                type="button"
+                onClick={handleSaveQuickUpdate}
+                disabled={savingUpdate || (!newRemark.trim() && currentStatus === student.status)}
+                className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {savingUpdate ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Saving Update...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-3.5 w-3.5" />
+                    <span>Post Update &amp; Remark</span>
+                  </>
+                )}
+              </button>
+            </div>
+
             {/* Current Remark */}
             <div>
               <span className="text-xs font-bold text-gray-700 block mb-1">
@@ -614,6 +739,7 @@ export default function InstituteViewLead({
           onClose={() => setShowAdmissionModal(false)}
           onSuccess={(updated: InstituteRecord) => {
             setStudent(updated);
+            setCurrentStatus(updated.status || "Admission");
             setShowAdmissionModal(false);
             setShowPaySlip(true);
           }}
