@@ -10,6 +10,10 @@ export const INSTITUTE_COURSES = [
   "Java Full Stack Development",
   "Cyber Security & Ethical Hacking",
   "UI / UX Design",
+  "MS Office",
+  "English Speaking",
+  "Advanced Excel",
+  "Tally",
 ];
 
 export const INSTITUTE_SOURCES = [
