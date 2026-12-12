@@ -29,8 +29,6 @@ interface InstituteViewProps {
   onDeleteRecord: (record: InstituteRecord) => void;
   onUpdateStatus?: (recordId: string, newStatus: string) => Promise<void>;
   onAdmitRecord?: (record: InstituteRecord) => void;
-  onPrintPaySlip?: (record: InstituteRecord) => void;
-  onCollectInstallment?: (record: InstituteRecord) => void;
 }
 
 export default function InstituteView({
@@ -55,8 +53,6 @@ export default function InstituteView({
   onDeleteRecord,
   onUpdateStatus,
   onAdmitRecord,
-  onPrintPaySlip,
-  onCollectInstallment,
 }: InstituteViewProps) {
   return (
     <div className="space-y-6">
@@ -101,8 +97,6 @@ export default function InstituteView({
         onEditRecord={onEditRecord}
         onDeleteRecord={onDeleteRecord}
         onAdmitRecord={onAdmitRecord}
-        onPrintPaySlip={onPrintPaySlip}
-        onCollectInstallment={onCollectInstallment}
       />
     </div>
   );

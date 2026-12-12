@@ -62,8 +62,12 @@ export default function proxy(request: NextRequest) {
   if (token && userRole) {
     // 🔒 COUNSELOR ROLE SECURITY:
     if (userRole === ROLES.COUNSELOR) {
-      if (pathname.startsWith('/admin/universities')) {
-        // Allow counselors to view universities catalog
+      if (
+        pathname.startsWith('/admin/universities') ||
+        pathname.startsWith('/admissions') ||
+        pathname.startsWith('/institutes')
+      ) {
+        // Allow counselors to view universities catalog and their admission tabs
       } else if (!pathname.startsWith('/counselor') && !pathname.startsWith('/workspace')) {
         return NextResponse.redirect(new URL('/counselor', request.url));
       }

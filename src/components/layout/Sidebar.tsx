@@ -148,6 +148,8 @@ export default function Sidebar({ role }: SidebarProps) {
     ...(role === "COUNSELOR"
       ? [
           { name: "Leads", href: "/counselor/leads", icon: Headset },
+          { name: "Admission Academic", href: "/admissions", icon: Users },
+          { name: "Admission Institutes", href: "/institutes", icon: Laptop },
           ...(hasTasks
             ? [
                 {

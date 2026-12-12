@@ -8,7 +8,6 @@ import TrackSwitcherTabs from './components/TrackSwitcherTabs';
 import AcademicView from './components/AcademicView';
 import InstituteView from './components/InstituteView';
 import InstituteAdmissionModal from './components/InstituteAdmissionModal';
-import InstituteInstallmentModal from './components/InstituteInstallmentModal';
 import InstitutePaySlipModal from '@/components/common/InstitutePaySlipModal';
 
 export default function CounselorStudentsPage() {
@@ -45,9 +44,8 @@ export default function CounselorStudentsPage() {
   const [instituteFilterSource, setInstituteFilterSource] = useState('ALL');
   const [instituteFilterStatus, setInstituteFilterStatus] = useState('ALL');
 
-  // BDIT Admission, Installment & Pay Slip Modals
+  // BDIT Admission & Pay Slip Modals
   const [admittingRecord, setAdmittingRecord] = useState<InstituteRecord | null>(null);
-  const [installmentRecord, setInstallmentRecord] = useState<InstituteRecord | null>(null);
   const [paySlipRecord, setPaySlipRecord] = useState<InstituteRecord | null>(null);
   const [latestPaymentForSlip, setLatestPaymentForSlip] = useState<any>(null);
 
@@ -58,29 +56,6 @@ export default function CounselorStudentsPage() {
     setLatestPaymentForSlip(paymentPayload || null);
     setPaySlipRecord(updatedStudent);
     loadInstituteRecords();
-  };
-
-  const handleInstallmentSuccess = (updatedStudent: InstituteRecord, paymentPayload: any) => {
-    setInstituteRecords(prev =>
-      prev.map(r => ((r._id === updatedStudent._id || r.id === updatedStudent._id) ? updatedStudent : r))
-    );
-    setLatestPaymentForSlip(paymentPayload);
-    setPaySlipRecord(updatedStudent);
-    loadInstituteRecords();
-  };
-
-  const handlePrintPaySlip = (record: InstituteRecord) => {
-    const lastPayment = Array.isArray(record.payments) && record.payments.length > 0
-      ? record.payments[record.payments.length - 1]
-      : {
-          amount: Number(record.paidAmount) || 0,
-          paymentMode: 'Cash / Transfer',
-          date: record.updatedAt || record.createdAt,
-          nextDueDate: record.nextDueDate,
-          remark: record.remark,
-        };
-    setLatestPaymentForSlip(lastPayment);
-    setPaySlipRecord(record);
   };
 
   useEffect(() => {
@@ -351,8 +326,6 @@ export default function CounselorStudentsPage() {
           onDeleteRecord={handleInstituteDelete}
           onUpdateStatus={handleInstituteStatusUpdate}
           onAdmitRecord={(record) => setAdmittingRecord(record)}
-          onPrintPaySlip={handlePrintPaySlip}
-          onCollectInstallment={(record) => setInstallmentRecord(record)}
         />
       )}
 
@@ -363,16 +336,6 @@ export default function CounselorStudentsPage() {
           isOpen={!!admittingRecord}
           onClose={() => setAdmittingRecord(null)}
           onSuccess={handleAdmissionSuccess}
-        />
-      )}
-
-      {/* 💳 Institute Installment Collection Modal */}
-      {installmentRecord && (
-        <InstituteInstallmentModal
-          student={installmentRecord}
-          isOpen={!!installmentRecord}
-          onClose={() => setInstallmentRecord(null)}
-          onSuccess={handleInstallmentSuccess}
         />
       )}
 
