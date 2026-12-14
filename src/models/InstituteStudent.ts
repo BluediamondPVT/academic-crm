@@ -86,6 +86,8 @@ const InstituteStudentSchema: Schema = new Schema(
         "Center Visit",
         "Demo / Counseling",
         "Follow-Up",
+        "Cold",
+        "Hot",
         "Batch Processing",
         "Hold",
         "Lost",
@@ -143,6 +145,20 @@ InstituteStudentSchema.pre("save", function (this: any) {
     this.remarkUpdatedAt = new Date();
   }
 });
+
+// Clear stale hot-reloaded model if schema enum changed in dev server memory
+const cachedModel = mongoose.models.InstituteStudent as
+  | mongoose.Model<IInstituteStudent>
+  | undefined;
+const cachedEnums: string[] =
+  (cachedModel?.schema?.path("status") as any)?.enumValues || [];
+if (cachedModel && (!cachedEnums.includes("Cold") || !cachedEnums.includes("Hot"))) {
+  if (typeof mongoose.deleteModel === "function") {
+    mongoose.deleteModel("InstituteStudent");
+  } else {
+    delete mongoose.models.InstituteStudent;
+  }
+}
 
 const InstituteStudent =
   (mongoose.models.InstituteStudent as mongoose.Model<IInstituteStudent>) ||

@@ -139,7 +139,10 @@ export default function EditInstituteLead({
       courseFee: formData.courseFee !== "" ? Number(formData.courseFee) : 0,
       remainingAmount:
         formData.courseFee !== ""
-          ? Math.max(0, Number(formData.courseFee) - Number(formData.paidAmount || 0))
+          ? Math.max(
+              0,
+              Number(formData.courseFee) - Number(formData.paidAmount || 0),
+            )
           : 0,
     };
 

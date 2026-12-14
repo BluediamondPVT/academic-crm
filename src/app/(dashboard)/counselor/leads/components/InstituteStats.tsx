@@ -12,6 +12,8 @@ import {
   PauseCircle,
   AlertTriangle,
   CheckCircle2,
+  Snowflake,
+  Flame,
 } from 'lucide-react';
 import { InstituteRecord } from '../types';
 
@@ -82,6 +84,24 @@ export default function InstituteStats({
       inactiveClass: 'border-amber-100 hover:border-amber-400 hover:-translate-y-1 hover:shadow-md hover:bg-white/80',
     },
     {
+      name: 'Cold',
+      count: records.filter(r => r.status === 'Cold').length,
+      icon: Snowflake,
+      color: 'text-sky-600',
+      bg: 'bg-sky-50/80 backdrop-blur-xs',
+      activeClass: 'border-sky-500 ring-2 ring-sky-500/15 bg-white/90 shadow-lg -translate-y-1',
+      inactiveClass: 'border-sky-100 hover:border-sky-400 hover:-translate-y-1 hover:shadow-md hover:bg-white/80',
+    },
+    {
+      name: 'Hot',
+      count: records.filter(r => r.status === 'Hot').length,
+      icon: Flame,
+      color: 'text-orange-600',
+      bg: 'bg-orange-50/80 backdrop-blur-xs',
+      activeClass: 'border-orange-500 ring-2 ring-orange-500/15 bg-white/90 shadow-lg -translate-y-1',
+      inactiveClass: 'border-orange-100 hover:border-orange-400 hover:-translate-y-1 hover:shadow-md hover:bg-white/80',
+    },
+    {
       name: 'Batch Processing',
       count: records.filter(r => r.status === 'Batch Processing' || r.status === 'Processing').length,
       icon: Activity,
@@ -121,8 +141,8 @@ export default function InstituteStats({
 
   return (
     <div className="mb-8">
-      {/* 5-column grid on desktop, 2 cols on mobile */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+      {/* 6-column grid on desktop (12 cards = 2 even rows), 2 cols on mobile */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
         {stats.map(item => {
           const isActive =
             item.name === 'Total Enquiries'
