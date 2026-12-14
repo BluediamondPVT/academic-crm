@@ -19,12 +19,11 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
-  CalendarRange,
-  X
 } from 'lucide-react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { StudentRecord } from '../counselor/leads/types';
+import DateRangeFilter, { matchesDateRangeFilter } from '@/components/common/DateRangeFilter';
 
 export default function ConfirmedAdmissionsPage() {
   const [students, setStudents] = useState<StudentRecord[]>([]);
@@ -38,6 +37,7 @@ export default function ConfirmedAdmissionsPage() {
   const [endDate, setEndDate] = useState('');
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const downloadMenuRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +47,7 @@ export default function ConfirmedAdmissionsPage() {
       .find(row => row.startsWith('userRole='))
       ?.split('=')[1];
     setIsAdmin(roleCookie === 'ADMIN' || roleCookie === 'ACADEMIC');
+    setIsSuperAdmin(roleCookie === 'ADMIN');
     fetchAdmissions();
   }, []);
 
@@ -143,29 +144,11 @@ export default function ConfirmedAdmissionsPage() {
       }
     }
 
-    let matchesDateRange = true;
-    if (startDate || endDate) {
-      const studentDateStr = student.createdAt || (student.payments && student.payments[0]?.date);
-      if (studentDateStr) {
-        const studentDate = new Date(studentDateStr);
-        if (!isNaN(studentDate.getTime())) {
-          if (startDate) {
-            const fromDate = new Date(startDate);
-            fromDate.setHours(0, 0, 0, 0);
-            if (studentDate < fromDate) {
-              matchesDateRange = false;
-            }
-          }
-          if (endDate && matchesDateRange) {
-            const toDate = new Date(endDate);
-            toDate.setHours(23, 59, 59, 999);
-            if (studentDate > toDate) {
-              matchesDateRange = false;
-            }
-          }
-        }
-      }
-    }
+    const matchesDateRange = matchesDateRangeFilter(
+      student.createdAt || (student.payments && student.payments[0]?.date),
+      startDate,
+      endDate
+    );
 
     return matchesSearch && matchesUniversity && matchesCounselor && matchesSession && matchesDueDate && matchesDateRange;
   });
@@ -418,42 +401,15 @@ export default function ConfirmedAdmissionsPage() {
               <ChevronDown className="h-4 w-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
 
-            {/* Date Range Filter (From Date - To Date) */}
-            <div className="flex items-center gap-1.5 bg-white border border-gray-200 px-3 py-1.5 rounded-xl shadow-2xs text-xs text-gray-600">
-              <CalendarRange className="h-4 w-4 text-emerald-600 shrink-0" />
-              <div className="flex items-center gap-1">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">From:</span>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-transparent text-gray-700 text-xs font-semibold focus:outline-none cursor-pointer"
-                />
-              </div>
-              <span className="text-gray-300 font-light mx-0.5">→</span>
-              <div className="flex items-center gap-1">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tight">To:</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-transparent text-gray-700 text-xs font-semibold focus:outline-none cursor-pointer"
-                />
-              </div>
-              {(startDate || endDate) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStartDate('');
-                    setEndDate('');
-                  }}
-                  className="ml-1 text-gray-400 hover:text-rose-600 transition-colors p-0.5 rounded-full hover:bg-rose-50"
-                  title="Clear Date Range"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            {/* Date Range Filter Dropdown */}
+            <DateRangeFilter
+              startDate={startDate}
+              endDate={endDate}
+              onChange={(s, e) => {
+                setStartDate(s);
+                setEndDate(e);
+              }}
+            />
           </div>
 
           {/* Right Actions: Records Count Pill & Export Dropdown */}
@@ -464,60 +420,62 @@ export default function ConfirmedAdmissionsPage() {
               <span className="text-gray-400 font-normal">/ {students.length}</span>
             </div>
 
-            {/* Download / Export Menu */}
-            <div className="relative" ref={downloadMenuRef}>
-              <button
-                type="button"
-                onClick={() => setShowDownloadMenu(!showDownloadMenu)}
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer"
-                title="Download Filtered Records"
-              >
-                <Download className="h-4 w-4" />
-                <span>Export ({filteredStudents.length})</span>
-                <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showDownloadMenu ? 'rotate-180' : ''}`} />
-              </button>
+            {/* Download / Export Menu (Super Admin Only) */}
+            {isSuperAdmin && (
+              <div className="relative" ref={downloadMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer"
+                  title="Download Filtered Records"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Export ({filteredStudents.length})</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${showDownloadMenu ? 'rotate-180' : ''}`} />
+                </button>
 
-              {showDownloadMenu && (
-                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-150 py-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="px-3.5 py-2 border-b border-gray-100">
-                    <p className="text-xs font-bold text-gray-800">Export Filtered Admissions</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">
-                      {filteredStudents.length} of {students.length} student{students.length === 1 ? '' : 's'} matching active filters
-                    </p>
+                {showDownloadMenu && (
+                  <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-150 py-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="px-3.5 py-2 border-b border-gray-100">
+                      <p className="text-xs font-bold text-gray-800">Export Filtered Admissions</p>
+                      <p className="text-[11px] text-gray-500 mt-0.5">
+                        {filteredStudents.length} of {students.length} student{students.length === 1 ? '' : 's'} matching active filters
+                      </p>
+                    </div>
+
+                    <div className="p-1.5 space-y-1">
+                      <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-semibold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-xl transition-all cursor-pointer group"
+                      >
+                        <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg group-hover:bg-emerald-200 group-hover:scale-105 transition-all">
+                          <FileSpreadsheet className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-gray-900 group-hover:text-emerald-800">Excel Workbook (.xlsx)</div>
+                          <div className="text-[10px] text-gray-400 font-normal">Direct native Excel file download</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleExportCsv}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-semibold text-gray-700 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer group"
+                      >
+                        <div className="p-2 bg-blue-100 text-blue-700 rounded-lg group-hover:bg-blue-200 group-hover:scale-105 transition-all">
+                          <FileText className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="font-bold text-gray-900 group-hover:text-blue-800">CSV File (.csv)</div>
+                          <div className="text-[10px] text-gray-400 font-normal">Universal comma-separated format</div>
+                        </div>
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="p-1.5 space-y-1">
-                    <button
-                      type="button"
-                      onClick={handleExportExcel}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-semibold text-gray-700 hover:bg-emerald-50 hover:text-emerald-800 rounded-xl transition-all cursor-pointer group"
-                    >
-                      <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg group-hover:bg-emerald-200 group-hover:scale-105 transition-all">
-                        <FileSpreadsheet className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 group-hover:text-emerald-800">Excel Workbook (.xlsx)</div>
-                        <div className="text-[10px] text-gray-400 font-normal">Direct native Excel file download</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleExportCsv}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-xs font-semibold text-gray-700 hover:bg-blue-50 hover:text-blue-800 rounded-xl transition-all cursor-pointer group"
-                    >
-                      <div className="p-2 bg-blue-100 text-blue-700 rounded-lg group-hover:bg-blue-200 group-hover:scale-105 transition-all">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="font-bold text-gray-900 group-hover:text-blue-800">CSV File (.csv)</div>
-                        <div className="text-[10px] text-gray-400 font-normal">Universal comma-separated format</div>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -540,9 +498,9 @@ export default function ConfirmedAdmissionsPage() {
                   <>
                     <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">Profit</th>
                     <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">Univ Amt</th>
-                    <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">Entry By</th>
                   </>
                 )}
+                <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">Entry By</th>
                 <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">Notes</th>
                 <th className="px-2 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100 text-right">Actions</th>
               </tr>
@@ -550,14 +508,14 @@ export default function ConfirmedAdmissionsPage() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 15 : 12} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={isAdmin ? 13 : 11} className="px-6 py-12 text-center text-gray-500">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-indigo-500" />
                     Loading admissions database...
                   </td>
                 </tr>
               ) : filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 15 : 12} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={isAdmin ? 13 : 11} className="px-6 py-12 text-center text-gray-500">
                     <div className="max-w-xs mx-auto py-4">
                       <User className="h-10 w-10 text-gray-300 mx-auto mb-2" />
                       <p className="font-semibold text-gray-600">No confirmed admissions</p>
@@ -713,34 +671,35 @@ export default function ConfirmedAdmissionsPage() {
                               ₹{univAmt.toLocaleString('en-IN')}
                             </div>
                           </td>
-                          <td className="px-2 py-3">
-                            {((student as any).counselorRole === 'ACADEMIC' || student.counselorName?.toLowerCase() === 'fardeen') ? (
-                              <div className="flex flex-col gap-0.5">
-                                <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
-                                  Academic
-                                </span>
-                                <span className="text-[10px] font-bold text-gray-700">Fardeen</span>
-                              </div>
-                            ) : (!student.counselorName || student.counselorName.toLowerCase() === 'admin') ? (
-                              <div className="flex flex-col gap-0.5">
-                                <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200 uppercase tracking-wider">
-                                  Admin
-                                </span>
-                                <span className="text-[10px] font-bold text-gray-700">Super Admin</span>
-                              </div>
-                            ) : (
-                              <div className="flex flex-col gap-0.5">
-                                <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
-                                  Counselor
-                                </span>
-                                <span className="text-[10px] font-bold text-[#112a46]">
-                                  {student.counselorName}
-                                </span>
-                              </div>
-                            )}
-                          </td>
                         </>
                       )}
+
+                      <td className="px-2 py-3">
+                        {((student as any).counselorRole === 'ACADEMIC' || student.counselorName?.toLowerCase() === 'fardeen') ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                              Academic
+                            </span>
+                            <span className="text-[10px] font-bold text-gray-700">Fardeen</span>
+                          </div>
+                        ) : (!student.counselorName || student.counselorName.toLowerCase() === 'admin') ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200 uppercase tracking-wider">
+                              Admin
+                            </span>
+                            <span className="text-[10px] font-bold text-gray-700">Super Admin</span>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1 w-max px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
+                              Counselor
+                            </span>
+                            <span className="text-[10px] font-bold text-[#112a46]">
+                              {student.counselorName}
+                            </span>
+                          </div>
+                        )}
+                      </td>
 
                       <td className="px-2 py-3">
                         <div className="flex flex-col gap-1 min-w-[100px] max-w-[200px]">

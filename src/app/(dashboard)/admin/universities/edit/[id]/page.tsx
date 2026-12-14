@@ -1,14 +1,29 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { 
-  Building, MapPin, Phone, Globe, DollarSign, GraduationCap, Award, 
-  Loader2, X, Plus, CheckCircle, AlertCircle, ArrowLeft, Save,
-  ExternalLink, Sparkles, Mail, MessageCircle
-} from 'lucide-react';
-import { calculateOurCut, parsePayoutPercentage } from '@/utils/payout';
+import React, { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Building,
+  MapPin,
+  Phone,
+  Globe,
+  DollarSign,
+  GraduationCap,
+  Award,
+  Loader2,
+  X,
+  Plus,
+  CheckCircle,
+  AlertCircle,
+  ArrowLeft,
+  Save,
+  ExternalLink,
+  Sparkles,
+  Mail,
+  MessageCircle,
+} from "lucide-react";
+import { calculateOurCut, parsePayoutPercentage } from "@/utils/payout";
 
 interface Course {
   name: string;
@@ -35,7 +50,7 @@ interface UniversityFormData {
   aggregator: AggregatorFormData;
   location: string;
   contactPersonMobile: string;
-  modeOfLearning: 'Online' | 'Distance' | 'Regular';
+  modeOfLearning: "Online" | "Distance" | "Regular";
   payout: string;
   websiteUrl: string;
 }
@@ -46,42 +61,42 @@ export default function EditUniversityPage() {
   const id = params?.id as string;
 
   const [formData, setFormData] = useState<UniversityFormData>({
-    name: '',
+    name: "",
     aggregator: {
-      name: '',
-      email: '',
-      number: '',
-      location: '',
-      whatsapp: '',
+      name: "",
+      email: "",
+      number: "",
+      location: "",
+      whatsapp: "",
     },
-    location: '',
-    contactPersonMobile: '',
-    modeOfLearning: 'Regular',
-    payout: '',
-    websiteUrl: '',
+    location: "",
+    contactPersonMobile: "",
+    modeOfLearning: "Regular",
+    payout: "",
+    websiteUrl: "",
   });
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseForm, setCourseForm] = useState({
-    name: '',
-    specialization: '',
-    duration: '',
-    totalFee: '',
-    yearFee: '',
-    semesterFee: '',
+    name: "",
+    specialization: "",
+    duration: "",
+    totalFee: "",
+    yearFee: "",
+    semesterFee: "",
   });
-  
+
   const [loadingData, setLoadingData] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const roleCookie = document.cookie
-      .split('; ')
-      .find(row => row.startsWith('userRole='))
-      ?.split('=')[1];
-    if (roleCookie && roleCookie !== 'ADMIN') {
+      .split("; ")
+      .find((row) => row.startsWith("userRole="))
+      ?.split("=")[1];
+    if (roleCookie && roleCookie !== "ADMIN") {
       router.replace(`/admin/universities/view/${id}`);
       return;
     }
@@ -92,85 +107,90 @@ export default function EditUniversityPage() {
 
   const fetchUniversityDetails = async (universityId: string) => {
     setLoadingData(true);
-    setError('');
+    setError("");
     try {
       const res = await fetch(`/api/admin/universities/${universityId}`);
       if (!res.ok) {
-        throw new Error('Failed to load university details');
+        throw new Error("Failed to load university details");
       }
       const data = await res.json();
       const rawAgg = data.aggregator || data.aggregation;
-      const formattedAgg: AggregatorFormData = typeof rawAgg === 'object' && rawAgg !== null ? {
-        name: rawAgg.name || '',
-        email: rawAgg.email || '',
-        number: rawAgg.number || '',
-        location: rawAgg.location || '',
-        whatsapp: rawAgg.whatsapp || '',
-      } : {
-        name: typeof rawAgg === 'string' ? rawAgg : '',
-        email: '',
-        number: '',
-        location: '',
-        whatsapp: '',
-      };
+      const formattedAgg: AggregatorFormData =
+        typeof rawAgg === "object" && rawAgg !== null
+          ? {
+              name: rawAgg.name || "",
+              email: rawAgg.email || "",
+              number: rawAgg.number || "",
+              location: rawAgg.location || "",
+              whatsapp: rawAgg.whatsapp || "",
+            }
+          : {
+              name: typeof rawAgg === "string" ? rawAgg : "",
+              email: "",
+              number: "",
+              location: "",
+              whatsapp: "",
+            };
 
       setFormData({
-        name: data.name || '',
+        name: data.name || "",
         aggregator: formattedAgg,
-        location: data.location || '',
-        contactPersonMobile: data.contactPersonMobile || '',
-        modeOfLearning: data.modeOfLearning || 'Regular',
-        payout: data.payout || '',
-        websiteUrl: data.websiteUrl || '',
+        location: data.location || "",
+        contactPersonMobile: data.contactPersonMobile || "",
+        modeOfLearning: data.modeOfLearning || "Regular",
+        payout: data.payout || "",
+        websiteUrl: data.websiteUrl || "",
       });
-      
-      const fetchedCourses = Array.isArray(data.courses) ? data.courses.map((c: any) => {
-        if (typeof c === 'string') {
-          return {
-            name: c,
-            specialization: '',
-            duration: 3,
-            totalFee: 0,
-            yearFee: 0,
-            semesterFee: 0
-          };
-        }
-        return c;
-      }) : [];
+
+      const fetchedCourses = Array.isArray(data.courses)
+        ? data.courses.map((c: any) => {
+            if (typeof c === "string") {
+              return {
+                name: c,
+                specialization: "",
+                duration: 3,
+                totalFee: 0,
+                yearFee: 0,
+                semesterFee: 0,
+              };
+            }
+            return c;
+          })
+        : [];
       setCourses(fetchedCourses);
     } catch (err: any) {
-      setError(err.message || 'Error fetching university');
+      setError(err.message || "Error fetching university");
     } finally {
       setLoadingData(false);
     }
   };
 
   const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setSuccess('');
+    setSuccess("");
   };
 
   const handleAggregatorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       aggregator: {
         ...prev.aggregator,
         [name]: value,
       },
     }));
-    setSuccess('');
+    setSuccess("");
   };
 
   const handleCourseFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setCourseForm(prev => {
+    setCourseForm((prev) => {
       const updated = { ...prev, [name]: value };
-      
+
       // Auto-calculate yearFee and semesterFee
-      if (name === 'totalFee' || name === 'duration') {
+      if (name === "totalFee" || name === "duration") {
         const total = Number(updated.totalFee);
         const dur = Number(updated.duration);
         if (!isNaN(total) && !isNaN(dur) && dur > 0) {
@@ -182,15 +202,18 @@ export default function EditUniversityPage() {
       }
       return updated;
     });
-    setSuccess('');
+    setSuccess("");
   };
 
   const handleAddCourse = (e: React.FormEvent) => {
     e.preventDefault();
-    const { name, specialization, duration, totalFee, yearFee, semesterFee } = courseForm;
-    
+    const { name, specialization, duration, totalFee, yearFee, semesterFee } =
+      courseForm;
+
     if (!name || !duration || !totalFee || !yearFee || !semesterFee) {
-      alert('Please fill out all course details (Name, Duration, Total Fee, Year Fee, Semester Fee).');
+      alert(
+        "Please fill out all course details (Name, Duration, Total Fee, Year Fee, Semester Fee).",
+      );
       return;
     }
 
@@ -204,52 +227,54 @@ export default function EditUniversityPage() {
     };
 
     const isDuplicate = courses.some(
-      c => c.name.toLowerCase() === newCourse.name.toLowerCase() && 
-           c.specialization?.toLowerCase() === newCourse.specialization?.toLowerCase()
+      (c) =>
+        c.name.toLowerCase() === newCourse.name.toLowerCase() &&
+        c.specialization?.toLowerCase() ===
+          newCourse.specialization?.toLowerCase(),
     );
-    
+
     if (isDuplicate) {
-      alert('This course/specialization has already been added.');
+      alert("This course/specialization has already been added.");
       return;
     }
-    
+
     setCourses([...courses, newCourse]);
     setCourseForm({
-      name: '',
-      specialization: '',
-      duration: '',
-      totalFee: '',
-      yearFee: '',
-      semesterFee: '',
+      name: "",
+      specialization: "",
+      duration: "",
+      totalFee: "",
+      yearFee: "",
+      semesterFee: "",
     });
-    setSuccess('');
+    setSuccess("");
   };
 
   const handleRemoveCourse = (indexToRemove: number) => {
     setCourses(courses.filter((_, index) => index !== indexToRemove));
-    setSuccess('');
+    setSuccess("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     if (!formData.aggregator.name.trim()) {
-      setError('Please provide the Aggregator Name.');
+      setError("Please provide the Aggregator Name.");
       return;
     }
 
     if (courses.length === 0) {
-      setError('Please ensure at least one course is added.');
+      setError("Please ensure at least one course is added.");
       return;
     }
 
     setSaving(true);
     try {
       const res = await fetch(`/api/admin/universities/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
           aggregator: formData.aggregator,
@@ -260,12 +285,12 @@ export default function EditUniversityPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to update university');
+        throw new Error(data.error || "Failed to update university");
       }
 
-      setSuccess('University updated successfully!');
+      setSuccess("University updated successfully!");
     } catch (err: any) {
-      setError(err.message || 'An error occurred while saving.');
+      setError(err.message || "An error occurred while saving.");
     } finally {
       setSaving(false);
     }
@@ -306,11 +331,11 @@ export default function EditUniversityPage() {
                 {formData.modeOfLearning && (
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      formData.modeOfLearning === 'Regular'
-                        ? 'bg-green-100 text-green-700'
-                        : formData.modeOfLearning === 'Online'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-amber-100 text-amber-700'
+                      formData.modeOfLearning === "Regular"
+                        ? "bg-green-100 text-green-700"
+                        : formData.modeOfLearning === "Online"
+                          ? "bg-red-100 text-red-700"
+                          : "bg-amber-100 text-amber-700"
                     }`}
                   >
                     {formData.modeOfLearning}
@@ -318,16 +343,21 @@ export default function EditUniversityPage() {
                 )}
               </div>
               <h1 className="text-3xl md:text-4xl font-black text-[#112a46] tracking-tight mt-2 flex items-center gap-3">
-                {formData.name || 'Edit University'}
+                {formData.name || "Edit University"}
               </h1>
               <p className="text-sm text-gray-500 font-medium mt-1">
-                Update university profile, contact details, payout structure, and offered courses.
+                Update university profile, contact details, payout structure,
+                and offered courses.
               </p>
             </div>
 
             {formData.websiteUrl && (
               <a
-                href={formData.websiteUrl.startsWith('http') ? formData.websiteUrl : `https://${formData.websiteUrl}`}
+                href={
+                  formData.websiteUrl.startsWith("http")
+                    ? formData.websiteUrl
+                    : `https://${formData.websiteUrl}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold border border-gray-200 shadow-sm transition-all"
@@ -356,7 +386,9 @@ export default function EditUniversityPage() {
               <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
               <div className="text-sm text-emerald-900">
                 <p className="font-bold">{success}</p>
-                <p className="text-xs text-emerald-700">All modifications have been saved to the database.</p>
+                <p className="text-xs text-emerald-700">
+                  All modifications have been saved to the database.
+                </p>
               </div>
             </div>
             <Link
@@ -378,8 +410,12 @@ export default function EditUniversityPage() {
                   <Building className="h-5 w-5 text-[#112a46]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#112a46]">General Information</h2>
-                  <p className="text-xs text-gray-500">Core identity and accreditation details</p>
+                  <h2 className="text-base font-bold text-[#112a46]">
+                    General Information
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    Core identity and accreditation details
+                  </p>
                 </div>
               </div>
             </div>
@@ -413,8 +449,12 @@ export default function EditUniversityPage() {
                     <Award className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[#112a46] uppercase tracking-wider">Aggregator Details</h4>
-                    <p className="text-[11px] text-gray-500 font-medium">Affiliation partner and communication contact info</p>
+                    <h4 className="text-xs font-bold text-[#112a46] uppercase tracking-wider">
+                      Aggregator Details
+                    </h4>
+                    <p className="text-[11px] text-gray-500 font-medium">
+                      Affiliation partner and communication contact info
+                    </p>
                   </div>
                 </div>
 
@@ -574,8 +614,12 @@ export default function EditUniversityPage() {
                   <GraduationCap className="h-5 w-5 text-indigo-700" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#112a46]">Academic & Financial Setup</h2>
-                  <p className="text-xs text-gray-500">Learning mode, web presence, and commission payout</p>
+                  <h2 className="text-base font-bold text-[#112a46]">
+                    Academic & Financial Setup
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    Learning mode, web presence, and commission payout
+                  </p>
                 </div>
               </div>
             </div>
@@ -650,18 +694,22 @@ export default function EditUniversityPage() {
 
           {/* Courses Card */}
           <div className="bg-white rounded-3xl shadow-[0_4px_20px_-4px_rgba(17,42,70,0.08)] border border-gray-100/80 overflow-hidden">
-            <div className="px-7 py-5 bg-gradient-to-r from-gray-50/80 to-white border-b border-gray-100 flex items-center justify-between">
+            <div className="px-7 py-5 bg-linear-to-r from-gray-50/80 to-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-xl bg-blue-50 flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-blue-600" />
+                  <MapPin className="h-5 w-5 text-blue-600" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#112a46]">Offered Courses & Programs</h2>
-                  <p className="text-xs text-gray-500">Manage available degrees and certifications</p>
+                  <h2 className="text-base font-bold text-[#112a46]">
+                    Offered Courses & Programs
+                  </h2>
+                  <p className="text-xs text-gray-500">
+                    Manage available degrees and certifications
+                  </p>
                 </div>
               </div>
               <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
-                {courses.length} {courses.length === 1 ? 'Course' : 'Courses'}
+                {courses.length} {courses.length === 1 ? "Course" : "Courses"}
               </span>
             </div>
 
@@ -785,22 +833,42 @@ export default function EditUniversityPage() {
                 <table className="w-full text-left border-collapse text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200">Course Name</th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200">Specialization</th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-center">Duration</th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">Total Fee</th>
-                      <th className="px-4 py-3 font-bold text-emerald-700 bg-emerald-50/70 border-b border-gray-200 text-right">
-                        Our Cut {parsePayoutPercentage(formData.payout) > 0 ? `(${parsePayoutPercentage(formData.payout)}%)` : ''}
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200">
+                        Course Name
                       </th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">Year Fee</th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">Sem Fee</th>
-                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-center">Action</th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200">
+                        Specialization
+                      </th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-center">
+                        Duration
+                      </th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">
+                        Total Fee
+                      </th>
+                      <th className="px-4 py-3 font-bold text-emerald-700 bg-emerald-50/70 border-b border-gray-200 text-right">
+                        Our Cut{" "}
+                        {parsePayoutPercentage(formData.payout) > 0
+                          ? `(${parsePayoutPercentage(formData.payout)}%)`
+                          : ""}
+                      </th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">
+                        Year Fee
+                      </th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-right">
+                        Sem Fee
+                      </th>
+                      <th className="px-4 py-3 font-bold text-[#112a46] border-b border-gray-200 text-center">
+                        Action
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {courses.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-gray-400 font-medium italic">
+                        <td
+                          colSpan={8}
+                          className="px-4 py-8 text-center text-gray-400 font-medium italic"
+                        >
                           No courses added to this university yet.
                         </td>
                       </tr>
@@ -809,18 +877,29 @@ export default function EditUniversityPage() {
                         const { ourCut, percentage } = calculateOurCut(
                           course.totalFee,
                           formData.payout,
-                          course.payoutPercentage
+                          course.payoutPercentage,
                         );
 
                         return (
-                          <tr key={index} className="hover:bg-gray-50/50 transition-colors">
-                            <td className="px-4 py-3 font-bold text-gray-800">{course.name}</td>
-                            <td className="px-4 py-3 text-gray-500">{course.specialization || 'N/A'}</td>
-                            <td className="px-4 py-3 text-center text-gray-600 font-semibold">{course.duration} Yrs</td>
-                            <td className="px-4 py-3 text-right text-gray-800 font-bold">₹{course.totalFee.toLocaleString('en-IN')}</td>
+                          <tr
+                            key={index}
+                            className="hover:bg-gray-50/50 transition-colors"
+                          >
+                            <td className="px-4 py-3 font-bold text-gray-800">
+                              {course.name}
+                            </td>
+                            <td className="px-4 py-3 text-gray-500">
+                              {course.specialization || "N/A"}
+                            </td>
+                            <td className="px-4 py-3 text-center text-gray-600 font-semibold">
+                              {course.duration} Yrs
+                            </td>
+                            <td className="px-4 py-3 text-right text-gray-800 font-bold">
+                              ₹{course.totalFee.toLocaleString("en-IN")}
+                            </td>
                             <td className="px-4 py-3 text-right bg-emerald-50/40 border-x border-emerald-100/50">
                               <div className="font-extrabold text-emerald-700 text-sm">
-                                ₹{ourCut.toLocaleString('en-IN')}
+                                ₹{ourCut.toLocaleString("en-IN")}
                               </div>
                               {percentage > 0 && (
                                 <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
@@ -828,8 +907,12 @@ export default function EditUniversityPage() {
                                 </div>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right text-gray-600 font-semibold">₹{course.yearFee.toLocaleString('en-IN')}</td>
-                            <td className="px-4 py-3 text-right text-gray-600 font-semibold">₹{course.semesterFee.toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right text-gray-600 font-semibold">
+                              ₹{course.yearFee.toLocaleString("en-IN")}
+                            </td>
+                            <td className="px-4 py-3 text-right text-gray-600 font-semibold">
+                              ₹{course.semesterFee.toLocaleString("en-IN")}
+                            </td>
                             <td className="px-4 py-3 text-center">
                               <button
                                 type="button"

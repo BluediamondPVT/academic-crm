@@ -30,16 +30,8 @@ export async function GET(
       );
     }
 
-    if (auth.user.role === "COUNSELOR") {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const userName =
-        (auth.user as any).name || req.cookies.get("userName")?.value;
-      const isOwner =
-        (userIdStr && student.counselorId?.toString() === userIdStr) ||
-        (userName && student.counselorName === userName);
-      if (!isOwner) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    if (!["ADMIN", "ACADEMIC", "COUNSELOR"].includes(auth.user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     return NextResponse.json(student, { status: 200 });
@@ -84,17 +76,17 @@ export async function PATCH(
       req.cookies.get("userName")?.value ||
       "Counselor";
 
-    if (auth.user.role === "COUNSELOR") {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const isOwner =
-        (userIdStr && student.counselorId?.toString() === userIdStr) ||
-        student.counselorName === userName;
-      if (!isOwner) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    if (!["ADMIN", "ACADEMIC", "COUNSELOR"].includes(auth.user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const body = await req.json();
+
+    if (auth.user.role === "COUNSELOR") {
+      delete body.counselorId;
+      delete body.counselorName;
+      delete body.counselorRole;
+    }
 
     // Check if status or remark is being updated to append history
     const isStatusChanged = body.status && body.status !== student.status;
@@ -215,16 +207,8 @@ export async function DELETE(
       );
     }
 
-    if (auth.user.role === "COUNSELOR") {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const userName =
-        (auth.user as any).name || req.cookies.get("userName")?.value;
-      const isOwner =
-        (userIdStr && student.counselorId?.toString() === userIdStr) ||
-        (userName && student.counselorName === userName);
-      if (!isOwner) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    if (!["ADMIN", "ACADEMIC", "COUNSELOR"].includes(auth.user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     } else if (auth.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Forbidden: Only administrators can delete student records" },

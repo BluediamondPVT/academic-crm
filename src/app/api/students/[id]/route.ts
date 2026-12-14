@@ -27,14 +27,8 @@ export async function GET(
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
-    if (auth.user.role === 'COUNSELOR') {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const userName = (auth.user as any).name || req.cookies.get('userName')?.value;
-      const isOwner = (userIdStr && student.counselorId?.toString() === userIdStr) ||
-                      (userName && student.counselorName === userName);
-      if (!isOwner) {
-        return NextResponse.json({ error: 'Forbidden: You do not have permission to view this student record' }, { status: 403 });
-      }
+    if (!['ADMIN', 'ACADEMIC', 'COUNSELOR'].includes(auth.user.role)) {
+      return NextResponse.json({ error: 'Forbidden: You do not have permission to view this student record' }, { status: 403 });
     }
 
     return NextResponse.json(student, { status: 200 });
@@ -67,14 +61,11 @@ export async function PUT(
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
+    if (!['ADMIN', 'ACADEMIC', 'COUNSELOR'].includes(auth.user.role)) {
+      return NextResponse.json({ error: 'Forbidden: You do not have permission to modify this student record' }, { status: 403 });
+    }
+
     if (auth.user.role === 'COUNSELOR') {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const userName = (auth.user as any).name || req.cookies.get('userName')?.value;
-      const isOwner = (userIdStr && existingStudent.counselorId?.toString() === userIdStr) ||
-                      (userName && existingStudent.counselorName === userName);
-      if (!isOwner) {
-        return NextResponse.json({ error: 'Forbidden: You do not have permission to modify this student record' }, { status: 403 });
-      }
       delete body.counselorId;
       delete body.counselorName;
     }

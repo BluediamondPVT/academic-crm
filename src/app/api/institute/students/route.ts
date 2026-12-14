@@ -16,21 +16,12 @@ export async function GET(req: NextRequest) {
 
     let filter: any = {};
 
-    // Counselor access restriction
-    if (auth.user.role === "COUNSELOR") {
-      const userIdStr = (auth.user as any).userId?.toString();
-      const userName =
-        (auth.user as any).name || req.cookies.get("userName")?.value;
-      const orConditions: any[] = [];
-      if (userIdStr) orConditions.push({ counselorId: userIdStr });
-      if (userName) orConditions.push({ counselorName: userName });
-
-      if (orConditions.length > 0) {
-        filter = { $or: orConditions };
-      } else {
-        filter = { _id: null };
-      }
-    } else if (auth.user.role === "ADMIN" || auth.user.role === "ACADEMIC") {
+    // Allow ADMIN, ACADEMIC, and COUNSELOR to view all shared institute records
+    if (
+      auth.user.role === "ADMIN" ||
+      auth.user.role === "ACADEMIC" ||
+      auth.user.role === "COUNSELOR"
+    ) {
       const { searchParams } = new URL(req.url);
       const filterCounselorId = searchParams.get("counselorId");
       const filterCounselorName = searchParams.get("counselorName");
@@ -39,6 +30,8 @@ export async function GET(req: NextRequest) {
       } else if (filterCounselorName && filterCounselorName !== "ALL") {
         filter.counselorName = filterCounselorName;
       }
+    } else {
+      filter = { _id: null };
     }
 
     // URL Query Filters
