@@ -34,7 +34,7 @@ export const INSTITUTE_STATUSES = [
   "Center Visit",
   "Demo / Counseling",
   "Follow-Up",
-  "Cold",
+  "Future",
   "Hot",
   "Batch Processing",
   "Hold",
@@ -57,7 +57,7 @@ export const getInstituteStatusBadge = (status: string) => {
       return "bg-teal-50 text-teal-700 border-teal-200";
     case "Follow-Up":
       return "bg-amber-50 text-amber-700 border-amber-200";
-    case "Cold":
+    case "Future":
       return "bg-sky-50 text-sky-700 border-sky-200";
     case "Hot":
       return "bg-orange-50 text-orange-700 border-orange-200 font-bold";

@@ -46,16 +46,17 @@ export default function InstituteLeadForm({
   onCancel,
 }: InstituteLeadFormProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-8">
+      {/* Section 1: Quick Enquiry Details */}
       <div>
         <h3 className="text-base font-bold text-slate-800 pb-2 border-b border-slate-100 mb-6 flex items-center gap-2">
           <Laptop className="h-4 w-4 text-[#112a46]" />
-          Student Admission Enquiry
+          Enquiry
         </h3>
 
         <div className="space-y-5">
-          {/* Row 1: First Name, Middle Name, Last Name */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Row 1: First Name, Last Name */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 First Name <span className="text-red-500">*</span>
@@ -67,20 +68,6 @@ export default function InstituteLeadForm({
                 value={instituteData.firstName}
                 onChange={onInputChange}
                 placeholder="First Name"
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Middle Name
-              </label>
-              <input
-                type="text"
-                name="middleName"
-                value={instituteData.middleName}
-                onChange={onInputChange}
-                placeholder="Middle Name"
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
               />
             </div>
@@ -100,8 +87,8 @@ export default function InstituteLeadForm({
             </div>
           </div>
 
-          {/* Row 2: Mobile, Alternate Mobile */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Row 2: Mobile, Course, Enquired From */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Student / Parent Mobile <span className="text-red-500">*</span>
@@ -119,6 +106,72 @@ export default function InstituteLeadForm({
 
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Course <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="course"
+                required
+                value={instituteData.course}
+                onChange={onInputChange}
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
+              >
+                <option value="">Select Course</option>
+                {INSTITUTE_COURSES.map((course) => (
+                  <option key={course} value={course}>
+                    {course}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Enquired From (Source)
+              </label>
+              <select
+                name="enquiredFrom"
+                value={instituteData.enquiredFrom}
+                onChange={onInputChange}
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
+              >
+                <option value="">Select Source</option>
+                {INSTITUTE_SOURCES.map((source) => (
+                  <option key={source} value={source}>
+                    {source}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Student Admission Enquiry (Additional Profile Details) */}
+      <div>
+        <h3 className="text-base font-bold text-slate-800 pb-2 border-b border-slate-100 mb-6 flex items-center gap-2">
+          <Laptop className="h-4 w-4 text-[#112a46]" />
+          Student Admission Enquiry
+        </h3>
+
+        <div className="space-y-5">
+          {/* Row 1: Middle Name, Alternate Mobile, Branch */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Middle Name
+              </label>
+              <input
+                type="text"
+                name="middleName"
+                value={instituteData.middleName}
+                onChange={onInputChange}
+                placeholder="Middle Name"
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Alternate Mobile
               </label>
               <input
@@ -130,24 +183,29 @@ export default function InstituteLeadForm({
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
               />
             </div>
-          </div>
 
-          {/* Row 3: Parent Email, Gender */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Parent Email
+                Branch
               </label>
-              <input
-                type="email"
-                name="parentEmail"
-                value={instituteData.parentEmail}
+              <select
+                name="branch"
+                value={instituteData.branch || ""}
                 onChange={onInputChange}
-                placeholder="Parent Email"
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
-              />
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
+              >
+                <option value="">Select Branch</option>
+                {INSTITUTE_BRANCHES.map((branch) => (
+                  <option key={branch} value={branch}>
+                    {branch}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
 
+          {/* Row 2: Gender, Date of Birth, Parent Email */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Gender
@@ -164,28 +222,7 @@ export default function InstituteLeadForm({
                 <option value="Other">Other</option>
               </select>
             </div>
-          </div>
 
-          {/* Row 4: Address, Date of Birth */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Course
-              </label>
-              <select
-                name="course"
-                value={instituteData.course}
-                onChange={onInputChange}
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
-              >
-                <option value="">Select Course</option>
-                {INSTITUTE_COURSES.map((course) => (
-                  <option key={course} value={course}>
-                    {course}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Date of Birth
@@ -199,9 +236,23 @@ export default function InstituteLeadForm({
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
               />
             </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                Parent Email
+              </label>
+              <input
+                type="email"
+                name="parentEmail"
+                value={instituteData.parentEmail}
+                onChange={onInputChange}
+                placeholder="Parent Email"
+                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
+              />
+            </div>
           </div>
 
-          {/* Row 5: Course, Qualification */}
+          {/* Row 3: College / School Name, Qualification */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -216,6 +267,7 @@ export default function InstituteLeadForm({
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all"
               />
             </div>
+
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Qualification
@@ -231,7 +283,7 @@ export default function InstituteLeadForm({
             </div>
           </div>
 
-          {/* Row 6: Father Occupation, College / School Name */}
+          {/* Row 4: Father Occupation, City */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1.5">
@@ -262,62 +314,19 @@ export default function InstituteLeadForm({
             </div>
           </div>
 
-          {/* Row 7: Branch & Enquired From */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Branch
-              </label>
-              <select
-                name="branch"
-                value={instituteData.branch || ""}
-                onChange={onInputChange}
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
-              >
-                <option value="">Select Branch</option>
-                {INSTITUTE_BRANCHES.map((branch) => (
-                  <option key={branch} value={branch}>
-                    {branch}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Enquired From
-              </label>
-              <select
-                name="enquiredFrom"
-                value={instituteData.enquiredFrom}
-                onChange={onInputChange}
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all cursor-pointer"
-              >
-                <option value="">Select Source</option>
-                {INSTITUTE_SOURCES.map((source) => (
-                  <option key={source} value={source}>
-                    {source}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Row 4: Address, Date of Birth */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Address
-              </label>
-              <textarea
-                name="address"
-                rows={3}
-                value={instituteData.address}
-                onChange={onInputChange}
-                placeholder="Complete Address"
-                className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all resize-y"
-              />
-            </div>
+          {/* Row 5: Address */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              Address
+            </label>
+            <textarea
+              name="address"
+              rows={3}
+              value={instituteData.address}
+              onChange={onInputChange}
+              placeholder="Complete Address"
+              className="w-full px-3.5 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-800 placeholder:text-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-slate-400 transition-all resize-y"
+            />
           </div>
 
           {/* Footer Buttons */}

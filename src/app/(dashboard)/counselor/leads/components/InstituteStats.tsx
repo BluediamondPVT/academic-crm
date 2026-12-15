@@ -12,7 +12,7 @@ import {
   PauseCircle,
   AlertTriangle,
   CheckCircle2,
-  Snowflake,
+  CalendarClock,
   Flame,
 } from 'lucide-react';
 import { InstituteRecord } from '../types';
@@ -84,9 +84,9 @@ export default function InstituteStats({
       inactiveClass: 'border-amber-100 hover:border-amber-400 hover:-translate-y-1 hover:shadow-md hover:bg-white/80',
     },
     {
-      name: 'Cold',
-      count: records.filter(r => r.status === 'Cold').length,
-      icon: Snowflake,
+      name: 'Future',
+      count: records.filter(r => r.status === 'Future').length,
+      icon: CalendarClock,
       color: 'text-sky-600',
       bg: 'bg-sky-50/80 backdrop-blur-xs',
       activeClass: 'border-sky-500 ring-2 ring-sky-500/15 bg-white/90 shadow-lg -translate-y-1',

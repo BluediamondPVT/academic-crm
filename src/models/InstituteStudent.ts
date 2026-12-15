@@ -86,7 +86,7 @@ const InstituteStudentSchema: Schema = new Schema(
         "Center Visit",
         "Demo / Counseling",
         "Follow-Up",
-        "Cold",
+        "Future",
         "Hot",
         "Batch Processing",
         "Hold",
@@ -152,7 +152,12 @@ const cachedModel = mongoose.models.InstituteStudent as
   | undefined;
 const cachedEnums: string[] =
   (cachedModel?.schema?.path("status") as any)?.enumValues || [];
-if (cachedModel && (!cachedEnums.includes("Cold") || !cachedEnums.includes("Hot"))) {
+if (
+  cachedModel &&
+  (!cachedEnums.includes("Future") ||
+    !cachedEnums.includes("Hot") ||
+    cachedEnums.includes("Cold"))
+) {
   if (typeof mongoose.deleteModel === "function") {
     mongoose.deleteModel("InstituteStudent");
   } else {
