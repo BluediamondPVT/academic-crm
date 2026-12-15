@@ -31,7 +31,9 @@ import {
 } from "../counselor/leads/constants";
 import InstitutePaySlipModal from "@/components/common/InstitutePaySlipModal";
 import InstituteInstallmentModal from "../counselor/leads/components/InstituteInstallmentModal";
-import DateRangeFilter, { matchesDateRangeFilter } from "@/components/common/DateRangeFilter";
+import DateRangeFilter, {
+  matchesDateRangeFilter,
+} from "@/components/common/DateRangeFilter";
 
 export default function InstituteAdmissionsPage() {
   const [students, setStudents] = useState<InstituteRecord[]>([]);
@@ -391,7 +393,7 @@ export default function InstituteAdmissionsPage() {
             </span>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-gray-150/80 shadow-2xs">
+          {/* <div className="bg-white p-4 rounded-2xl border border-gray-150/80 shadow-2xs">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                 Mumbra Branch
@@ -440,7 +442,7 @@ export default function InstituteAdmissionsPage() {
             <span className="text-[10px] font-semibold text-gray-400 mt-0.5 block">
               Admissions
             </span>
-          </div>
+          </div> */}
 
           {isSuperAdmin && (
             <>
