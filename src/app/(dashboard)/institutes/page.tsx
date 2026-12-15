@@ -21,6 +21,7 @@ import {
   Edit,
   Printer,
   CreditCard,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import * as XLSX from "xlsx";
@@ -156,8 +157,8 @@ export default function InstituteAdmissionsPage() {
     new Set(students.map((s) => s.counselorName).filter(Boolean) as string[]),
   ).sort();
 
-  // Filter students based on active controls
-  const filteredStudents = students.filter((student) => {
+  // Step 1: Non-date filters (Search, Branch, Course, Counselor)
+  const baseFilteredStudents = students.filter((student) => {
     const fullName = [student.firstName, student.middleName, student.lastName]
       .filter(Boolean)
       .join(" ")
@@ -192,42 +193,86 @@ export default function InstituteAdmissionsPage() {
       selectedCounselor === "all" ||
       student.counselorName === selectedCounselor;
 
-    // Date Range Filter
-    const matchesDateRange = matchesDateRangeFilter(
-      student.createdAt || student.updatedAt,
-      startDate,
-      endDate,
-    );
-
-    return (
-      matchesSearch &&
-      matchesBranch &&
-      matchesCourse &&
-      matchesCounselor &&
-      matchesDateRange
-    );
+    return matchesSearch && matchesBranch && matchesCourse && matchesCounselor;
   });
 
-  // Aggregates for Stats Matrix (preserved for when user wants to re-enable)
-  const totalAdmissionsCount = students.length;
-  const mumbraAdmissions = students.filter(
+  const hasDateFilter = Boolean(startDate || endDate);
+
+  // Step 2: Date Range Filter (matches either admission date or any installment payment date)
+  const filteredStudents = baseFilteredStudents.filter((student) => {
+    if (!hasDateFilter) return true;
+    const admDate = student.admissionDate || student.createdAt || student.updatedAt;
+    const matchesAdmissionDate = matchesDateRangeFilter(admDate, startDate, endDate);
+    const hasPaymentInDateRange =
+      Array.isArray(student.payments) &&
+      student.payments.some((p) => matchesDateRangeFilter(p.date, startDate, endDate));
+    return matchesAdmissionDate || hasPaymentInDateRange;
+  });
+
+  // Aggregates for Stats Matrix (reacts cleanly to all active filters + date range)
+  const admittedInRangeStudents = hasDateFilter
+    ? baseFilteredStudents.filter((s) =>
+        matchesDateRangeFilter(
+          s.admissionDate || s.createdAt || s.updatedAt,
+          startDate,
+          endDate,
+        ),
+      )
+    : baseFilteredStudents;
+
+  const totalAdmissionsCount = admittedInRangeStudents.length;
+  const mumbraAdmissions = admittedInRangeStudents.filter(
     (s) => s.branch === "Mumbra Branch",
   ).length;
-  const bhiwandiAdmissions = students.filter(
+  const bhiwandiAdmissions = admittedInRangeStudents.filter(
     (s) => s.branch === "Bhiwandi Branch",
   ).length;
-  const andheriAdmissions = students.filter(
+  const andheriAdmissions = admittedInRangeStudents.filter(
     (s) => s.branch === "Andheri Branch",
   ).length;
-  const totalCourseFees = students.reduce(
+  const totalCourseFees = admittedInRangeStudents.reduce(
     (acc, curr) => acc + (Number(curr.courseFee) || 0),
     0,
   );
-  const totalPaidAmount = students.reduce(
-    (acc, curr) => acc + (Number(curr.paidAmount) || 0),
-    0,
-  );
-  const totalPendingBalance = students.reduce((acc, curr) => {
+
+  // Box: Admission Amount (1st payment at the time of admission: full or partial)
+  const admissionAmount = baseFilteredStudents.reduce((acc, s) => {
+    const payments = Array.isArray(s.payments) ? s.payments : [];
+    if (payments.length > 0) {
+      const firstPay = payments[0];
+      const firstDate = firstPay.date || s.admissionDate || s.createdAt || s.updatedAt;
+      if (!hasDateFilter || matchesDateRangeFilter(firstDate, startDate, endDate)) {
+        return acc + (Number(firstPay.amount) || 0);
+      }
+      return acc;
+    }
+    const legacyPaid = Number(s.paidAmount) || 0;
+    if (
+      legacyPaid > 0 &&
+      (!hasDateFilter ||
+        matchesDateRangeFilter(s.admissionDate || s.createdAt || s.updatedAt, startDate, endDate))
+    ) {
+      return acc + legacyPaid;
+    }
+    return acc;
+  }, 0);
+
+  // Box: Collection Amount (subsequent 2nd+ installment payments after admission)
+  const collectionAmount = baseFilteredStudents.reduce((acc, s) => {
+    const payments = Array.isArray(s.payments) ? s.payments : [];
+    if (payments.length <= 1) return acc;
+    const installmentSum = payments.slice(1).reduce((subAcc, p) => {
+      if (!hasDateFilter || matchesDateRangeFilter(p.date, startDate, endDate)) {
+        return subAcc + (Number(p.amount) || 0);
+      }
+      return subAcc;
+    }, 0);
+    return acc + installmentSum;
+  }, 0);
+
+  const totalPaidAmount = admissionAmount + collectionAmount;
+
+  const totalPendingBalance = filteredStudents.reduce((acc, curr) => {
     const fee = Number(curr.courseFee) || 0;
     const paid = Number(curr.paidAmount) || 0;
     const rem =
@@ -374,7 +419,7 @@ export default function InstituteAdmissionsPage() {
       {/* 📊 Top Stats Matrix */}
       {SHOW_STATS_MATRIX && (
         <div
-          className={`grid grid-cols-2 md:grid-cols-4 ${isSuperAdmin ? "lg:grid-cols-7" : "lg:grid-cols-4"} gap-3`}
+          className={`grid grid-cols-2 md:grid-cols-3 ${isSuperAdmin ? "lg:grid-cols-6" : "lg:grid-cols-4"} gap-3`}
         >
           <div className="col-span-2 sm:col-span-1 bg-white p-4 rounded-2xl border border-gray-150/80 shadow-2xs">
             <div className="flex items-center justify-between">
@@ -477,6 +522,40 @@ export default function InstituteAdmissionsPage() {
                 </div>
                 <span className="text-[10px] font-semibold text-emerald-600 mt-0.5 block">
                   Received
+                </span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-gray-150/80 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Admission Amount
+                  </span>
+                  <div className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                    <Wallet className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-2 text-lg font-black text-indigo-700 tracking-tight truncate">
+                  ₹{admissionAmount.toLocaleString("en-IN")}
+                </div>
+                <span className="text-[10px] font-semibold text-indigo-600 mt-0.5 block">
+                  At Admission (1st Pay)
+                </span>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-gray-150/80 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    Collection Amount
+                  </span>
+                  <div className="p-1.5 bg-violet-50 text-violet-600 rounded-lg">
+                    <CreditCard className="h-4 w-4" />
+                  </div>
+                </div>
+                <div className="mt-2 text-lg font-black text-violet-700 tracking-tight truncate">
+                  ₹{collectionAmount.toLocaleString("en-IN")}
+                </div>
+                <span className="text-[10px] font-semibold text-violet-600 mt-0.5 block">
+                  Installment Recovery
                 </span>
               </div>
 

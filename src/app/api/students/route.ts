@@ -62,6 +62,8 @@ export async function POST(req: NextRequest) {
       status,
       counselorName,
       city,
+      session,
+      nextDueDate,
       totalPaid,
     } = body;
 
@@ -136,6 +138,8 @@ export async function POST(req: NextRequest) {
       counselorId: assignedCounselorId,
       counselorName: assignedCounselorName,
       city,
+      session,
+      nextDueDate: nextDueDate ? new Date(nextDueDate) : undefined,
     });
 
     return NextResponse.json(

@@ -22,8 +22,15 @@ import {
   CheckCircle,
   Send,
 } from "lucide-react";
-import { InstituteRecord, InstituteRemarkHistory, InstitutePaymentEntry } from "../../../types";
-import { INSTITUTE_STATUSES, getInstituteStatusBadge } from "../../../constants";
+import {
+  InstituteRecord,
+  InstituteRemarkHistory,
+  InstitutePaymentEntry,
+} from "../../../types";
+import {
+  INSTITUTE_STATUSES,
+  getInstituteStatusBadge,
+} from "../../../constants";
 import InstitutePaySlipModal from "@/components/common/InstitutePaySlipModal";
 import InstituteAdmissionModal from "../../../components/InstituteAdmissionModal";
 import InstituteInstallmentModal from "../../../components/InstituteInstallmentModal";
@@ -44,7 +51,8 @@ export default function InstituteViewLead({
 
   // Modals state
   const [showPaySlip, setShowPaySlip] = useState(false);
-  const [selectedPayment, setSelectedPayment] = useState<InstitutePaymentEntry | null>(null);
+  const [selectedPayment, setSelectedPayment] =
+    useState<InstitutePaymentEntry | null>(null);
   const [showAdmissionModal, setShowAdmissionModal] = useState(false);
   const [showInstallmentModal, setShowInstallmentModal] = useState(false);
 
@@ -99,14 +107,17 @@ export default function InstituteViewLead({
     setUpdateSuccess(false);
 
     try {
-      const res = await fetch(`/api/institute/students/${student._id || student.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: currentStatus,
-          remark: newRemark.trim() || student.remark,
-        }),
-      });
+      const res = await fetch(
+        `/api/institute/students/${student._id || student.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: currentStatus,
+            remark: newRemark.trim() || student.remark,
+          }),
+        },
+      );
 
       if (!res.ok) {
         const data = await res.json();
@@ -214,7 +225,8 @@ export default function InstituteViewLead({
             </button>
           )}
 
-          {(student.status === "Admission" || Number(student.paidAmount || 0) > 0) && (
+          {(student.status === "Admission" ||
+            Number(student.paidAmount || 0) > 0) && (
             <button
               type="button"
               onClick={() => handlePrintSlip()}
@@ -233,9 +245,9 @@ export default function InstituteViewLead({
                 window.location.search.includes("from=institutes")
                   ? "&from=institutes"
                   : typeof window !== "undefined" &&
-                    window.location.search.includes("from=admissions")
-                  ? "&from=admissions"
-                  : "";
+                      window.location.search.includes("from=admissions")
+                    ? "&from=admissions"
+                    : "";
               router.push(
                 `/counselor/leads/edit/${student._id || student.id}?track=institute${fromParam}`,
               );
@@ -408,7 +420,10 @@ export default function InstituteViewLead({
                 {(() => {
                   const feeNum = Number(student.courseFee || 0);
                   const paidNum = Number(student.paidAmount || 0);
-                  const pendingBal = student.remainingAmount !== undefined ? Number(student.remainingAmount) : Math.max(0, feeNum - paidNum);
+                  const pendingBal =
+                    student.remainingAmount !== undefined
+                      ? Number(student.remainingAmount)
+                      : Math.max(0, feeNum - paidNum);
 
                   return (
                     <>
@@ -418,8 +433,8 @@ export default function InstituteViewLead({
                           onClick={() => setShowInstallmentModal(true)}
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded-lg shadow-2xs transition-all cursor-pointer"
                         >
-                          <CreditCard className="h-3 w-3" />
-                          + Collect Installment
+                          <CreditCard className="h-3 w-3" />+ Collect
+                          Installment
                         </button>
                       )}
 
@@ -464,10 +479,15 @@ export default function InstituteViewLead({
                   Pending Balance
                 </span>
                 <span className="text-base font-extrabold text-amber-700">
-                  ₹{Number(
+                  ₹
+                  {Number(
                     student.remainingAmount !== undefined
                       ? student.remainingAmount
-                      : Math.max(0, Number(student.courseFee || 0) - Number(student.paidAmount || 0))
+                      : Math.max(
+                          0,
+                          Number(student.courseFee || 0) -
+                            Number(student.paidAmount || 0),
+                        ),
                   ).toLocaleString("en-IN")}
                 </span>
               </div>
@@ -490,11 +510,14 @@ export default function InstituteViewLead({
                 </span>
                 <span className="font-bold text-gray-800">
                   {student.nextDueDate
-                    ? new Date(student.nextDueDate).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })
+                    ? new Date(student.nextDueDate).toLocaleDateString(
+                        "en-IN",
+                        {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        },
+                      )
                     : "No pending installment"}
                 </span>
               </div>
@@ -527,7 +550,9 @@ export default function InstituteViewLead({
                           )}
                         </div>
                         <div className="text-[10px] text-gray-400">
-                          {p.date ? new Date(p.date).toLocaleString("en-IN") : "—"}{" "}
+                          {p.date
+                            ? new Date(p.date).toLocaleString("en-IN")
+                            : "—"}{" "}
                           • Recorded by {p.recordedBy || "Staff"}
                         </div>
                         {p.remark && (
@@ -629,7 +654,10 @@ export default function InstituteViewLead({
               <button
                 type="button"
                 onClick={handleSaveQuickUpdate}
-                disabled={savingUpdate || (!newRemark.trim() && currentStatus === student.status)}
+                disabled={
+                  savingUpdate ||
+                  (!newRemark.trim() && currentStatus === student.status)
+                }
                 className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {savingUpdate ? (
@@ -663,14 +691,17 @@ export default function InstituteViewLead({
                   Update History ({student.remarkHistory.length})
                 </span>
                 <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
-                  {[...student.remarkHistory].reverse().map(
-                    (h: InstituteRemarkHistory, i: number) => (
+                  {[...student.remarkHistory]
+                    .reverse()
+                    .map((h: InstituteRemarkHistory, i: number) => (
                       <div
                         key={i}
                         className="p-3 bg-gray-50/90 rounded-xl border border-gray-200 text-xs space-y-1.5"
                       >
                         <div className="flex justify-between items-center text-[10px] text-gray-400 font-semibold">
-                          <span className="font-bold text-gray-700">{h.updatedBy || "Counselor"}</span>
+                          <span className="font-bold text-gray-700">
+                            {h.updatedBy || "Counselor"}
+                          </span>
                           <span>
                             {h.updatedAt
                               ? new Date(h.updatedAt).toLocaleString("en-IN")
@@ -693,8 +724,7 @@ export default function InstituteViewLead({
                           </span>
                         </div>
                       </div>
-                    ),
-                  )}
+                    ))}
                 </div>
               </div>
             )}

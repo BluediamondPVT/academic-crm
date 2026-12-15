@@ -144,13 +144,62 @@ export default function CreateLeadPage() {
 
     setFormLoading(true);
 
-    setTimeout(() => {
-      setSuccess(`Enquiry created successfully for ACADEMIC!`);
+    try {
+      const paidNow = Number(formData.amountPayingNow) || 0;
+      const payload: Record<string, any> = {
+        name: formData.name.trim(),
+        phoneNumber: formData.phoneNumber.trim(),
+        email: formData.email.trim(),
+        city: formData.city.trim(),
+        status: formData.status || "New Lead",
+        remark: formData.remark.trim(),
+        universityId: selectedUniversity._id,
+        universityName: selectedUniversity.name,
+        courseName: selectedCourse.name,
+        specialization: selectedCourse.specialization || "",
+        duration: selectedCourse.duration,
+        totalFee: selectedCourse.totalFee || 0,
+        yearFee: selectedCourse.yearFee || 0,
+        semesterFee: selectedCourse.semesterFee || 0,
+        session: formData.session,
+        nextDueDate: formData.nextDueDate || undefined,
+        totalPaid: paidNow,
+      };
+
+      if (paidNow > 0) {
+        payload.paymentTransaction = {
+          paymentType:
+            formData.paymentPlan === "Full Payment" ? "Full Payment" : "Yearly",
+          amount: paidNow,
+          paymentMode: formData.paymentMode || "UPI",
+          nextDueDate: formData.nextDueDate || undefined,
+          remark: formData.remark.trim(),
+        };
+      }
+
+      const res = await fetch("/api/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setSuccess(
+          `Academic enquiry for ${formData.name.trim()} created successfully!`,
+        );
+        setTimeout(() => {
+          goBack();
+        }, 1200);
+      } else {
+        const data = await res.json();
+        setError(data.error || "Failed to save academic enquiry.");
+      }
+    } catch (err: any) {
+      console.error("Error saving academic enquiry:", err);
+      setError("An unexpected error occurred while saving the enquiry.");
+    } finally {
       setFormLoading(false);
-      setTimeout(() => {
-        goBack();
-      }, 1200);
-    }, 600);
+    }
   };
 
   // BDIT Institute Lead Submit Handler
