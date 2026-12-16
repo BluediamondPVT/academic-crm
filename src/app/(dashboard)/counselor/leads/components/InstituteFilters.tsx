@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Search } from 'lucide-react';
+import { INSTITUTE_SOURCES } from '../constants';
 
 interface InstituteFiltersProps {
   searchTerm: string;
@@ -13,6 +14,9 @@ interface InstituteFiltersProps {
   onFilterCourseChange: (value: string) => void;
   filterSource: string;
   onFilterSourceChange: (value: string) => void;
+  filterCounselor: string;
+  onFilterCounselorChange: (value: string) => void;
+  counselors: string[];
   courses: string[];
 }
 
@@ -26,6 +30,9 @@ export default function InstituteFilters({
   onFilterCourseChange,
   filterSource,
   onFilterSourceChange,
+  filterCounselor,
+  onFilterCounselorChange,
+  counselors,
   courses,
 }: InstituteFiltersProps) {
   return (
@@ -85,15 +92,28 @@ export default function InstituteFilters({
             className="px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >
             <option value="ALL">All Sources</option>
-            <option value="Google Search / Website">Google / Website</option>
-            <option value="Instagram">Instagram</option>
-            <option value="Facebook / Meta Ads">Facebook / Meta Ads</option>
-            <option value="JustDial">JustDial</option>
-            <option value="Direct Walk-in (Center)">Direct Walk-in</option>
-            <option value="Referral / Friend">Referral</option>
-            <option value="Poster / Banner / Pamphlet">Poster / Pamphlet</option>
-            <option value="WhatsApp Enquiry">WhatsApp</option>
-            <option value="Other">Other</option>
+            {INSTITUTE_SOURCES.map(source => (
+              <option key={source} value={source}>
+                {source}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Counselor Filter */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold text-gray-500 uppercase">Counselor:</span>
+          <select
+            value={filterCounselor}
+            onChange={e => onFilterCounselorChange(e.target.value)}
+            className="px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+          >
+            <option value="ALL">All Counselors</option>
+            {counselors.map(counselor => (
+              <option key={counselor} value={counselor}>
+                {counselor}
+              </option>
+            ))}
           </select>
         </div>
       </div>

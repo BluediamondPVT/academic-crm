@@ -23,6 +23,9 @@ interface InstituteViewProps {
   onFilterCourseChange: (value: string) => void;
   filterSource: string;
   onFilterSourceChange: (value: string) => void;
+  filterCounselor: string;
+  onFilterCounselorChange: (value: string) => void;
+  counselors: string[];
   courses: string[];
   onSelectRecord?: (record: InstituteRecord) => void;
   onEditRecord?: (record: InstituteRecord) => void;
@@ -47,6 +50,9 @@ export default function InstituteView({
   onFilterCourseChange,
   filterSource,
   onFilterSourceChange,
+  filterCounselor,
+  onFilterCounselorChange,
+  counselors,
   courses,
   onSelectRecord,
   onEditRecord,
@@ -85,6 +91,9 @@ export default function InstituteView({
         onFilterCourseChange={onFilterCourseChange}
         filterSource={filterSource}
         onFilterSourceChange={onFilterSourceChange}
+        filterCounselor={filterCounselor}
+        onFilterCounselorChange={onFilterCounselorChange}
+        counselors={counselors}
         courses={courses}
       />
 

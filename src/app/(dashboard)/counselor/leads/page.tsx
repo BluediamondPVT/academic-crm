@@ -42,6 +42,7 @@ export default function CounselorStudentsPage() {
   const [instituteFilterCourse, setInstituteFilterCourse] = useState('ALL');
   const [instituteFilterBranch, setInstituteFilterBranch] = useState('ALL');
   const [instituteFilterSource, setInstituteFilterSource] = useState('ALL');
+  const [instituteFilterCounselor, setInstituteFilterCounselor] = useState('ALL');
   const [instituteFilterStatus, setInstituteFilterStatus] = useState('ALL');
 
   // BDIT Admission & Pay Slip Modals
@@ -183,6 +184,10 @@ export default function CounselorStudentsPage() {
     return matchesSearch && matchesUniversity && matchesStatus;
   });
 
+  const availableInstituteCounselors = Array.from(
+    new Set(instituteRecords.map(r => r.counselorName).filter(Boolean) as string[])
+  ).sort();
+
   // Filter Institute records
   const filteredInstituteRecords = instituteRecords.filter(r => {
     const fullName = `${r.firstName} ${r.middleName || ''} ${r.lastName || ''}`.toLowerCase();
@@ -203,10 +208,13 @@ export default function CounselorStudentsPage() {
     const matchesSource =
       instituteFilterSource === 'ALL' || r.enquiredFrom === instituteFilterSource;
 
+    const matchesCounselor =
+      instituteFilterCounselor === 'ALL' || r.counselorName === instituteFilterCounselor;
+
     const matchesStatus =
       instituteFilterStatus === 'ALL' || (r.status || 'New Lead') === instituteFilterStatus;
 
-    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesStatus;
+    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesStatus;
   });
 
   const handleSelectStudent = (student: StudentRecord) => {
@@ -320,6 +328,9 @@ export default function CounselorStudentsPage() {
           onFilterCourseChange={setInstituteFilterCourse}
           filterSource={instituteFilterSource}
           onFilterSourceChange={setInstituteFilterSource}
+          filterCounselor={instituteFilterCounselor}
+          onFilterCounselorChange={setInstituteFilterCounselor}
+          counselors={availableInstituteCounselors}
           courses={INSTITUTE_COURSES}
           onSelectRecord={handleSelectInstituteStudent}
           onEditRecord={handleEditInstituteStudent}
