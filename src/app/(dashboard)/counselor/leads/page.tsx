@@ -192,8 +192,8 @@ export default function CounselorStudentsPage() {
     new Set(instituteRecords.map(r => r.counselorName).filter(Boolean) as string[])
   ).sort();
 
-  // Filter Institute records
-  const filteredInstituteRecords = instituteRecords.filter(r => {
+  // Filter Institute records (non-status filters apply to both Stats Matrix & Table)
+  const instituteBaseRecords = instituteRecords.filter(r => {
     const fullName = `${r.firstName} ${r.middleName || ''} ${r.lastName || ''}`.toLowerCase();
     const matchesSearch =
       !instituteSearch ||
@@ -215,17 +215,18 @@ export default function CounselorStudentsPage() {
     const matchesCounselor =
       instituteFilterCounselor === 'ALL' || r.counselorName === instituteFilterCounselor;
 
-    const matchesStatus =
-      instituteFilterStatus === 'ALL' || (r.status || 'New Lead') === instituteFilterStatus;
-
     const matchesDate = matchesDateRangeFilter(
       r.createdAt || r.updatedAt,
       instituteStartDate,
       instituteEndDate
     );
 
-    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesStatus && matchesDate;
+    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesDate;
   });
+
+  const filteredInstituteRecords = instituteBaseRecords.filter(
+    r => instituteFilterStatus === 'ALL' || (r.status || 'New Lead') === instituteFilterStatus
+  );
 
   const handleSelectStudent = (student: StudentRecord) => {
     router.push(`/counselor/leads/view/${student._id}`);
@@ -323,7 +324,7 @@ export default function CounselorStudentsPage() {
         />
       ) : (
         <InstituteView
-          records={instituteRecords}
+          records={instituteBaseRecords}
           filteredRecords={filteredInstituteRecords}
           loading={instituteLoading}
           isAdmin={isAdmin}

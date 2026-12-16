@@ -1,8 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Loader2, User, Phone, Building, Eye, Mail, Edit, Trash2, ShieldCheck, UserCheck, GraduationCap } from 'lucide-react';
 import { StudentRecord } from '../types';
+import PaginationBar from '@/components/common/PaginationBar';
+
+const PAGE_SIZE = 20;
 
 interface StudentsTableProps {
   students: StudentRecord[];
@@ -40,6 +43,17 @@ export default function StudentsTable({
   isAdmin = false,
   onDeleteStudent,
 }: StudentsTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [students.length]);
+
+  const totalPages = Math.max(1, Math.ceil(students.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedStudents = students.slice(startIndex, startIndex + PAGE_SIZE);
+
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
       <div className="p-6 border-b border-gray-100 flex justify-between items-center">
@@ -103,9 +117,9 @@ export default function StudentsTable({
                 </td>
               </tr>
             ) : (
-              students.map((student, index) => (
+              paginatedStudents.map((student, index) => (
                 <tr key={student._id} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="px-4 py-4 text-sm text-gray-500 font-medium">{index + 1}</td>
+                  <td className="px-4 py-4 text-sm text-gray-500 font-medium">{startIndex + index + 1}</td>
                   <td className="px-4 py-4">
                     <div className="text-xs font-bold text-[#112a46]">{student.name}</div>
                   </td>
@@ -246,6 +260,13 @@ export default function StudentsTable({
           </tbody>
         </table>
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalItems={students.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }

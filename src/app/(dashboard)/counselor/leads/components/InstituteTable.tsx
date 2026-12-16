@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Loader2,
   Laptop,
@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { InstituteRecord } from '../types';
 import { getInstituteStatusBadge } from '../constants';
+import PaginationBar from '@/components/common/PaginationBar';
+
+const PAGE_SIZE = 20;
 
 interface InstituteTableProps {
   records: InstituteRecord[];
@@ -33,6 +36,17 @@ export default function InstituteTable({
   onDeleteRecord,
   onAdmitRecord,
 }: InstituteTableProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [records.length]);
+
+  const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginatedRecords = records.slice(startIndex, startIndex + PAGE_SIZE);
+
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
       {/* Table Header */}
@@ -107,7 +121,7 @@ export default function InstituteTable({
                 </td>
               </tr>
             ) : (
-              records.map((r, idx) => {
+              paginatedRecords.map((r, idx) => {
                 const fullName = [r.firstName, r.middleName, r.lastName]
                   .filter(Boolean)
                   .join(' ');
@@ -120,14 +134,14 @@ export default function InstituteTable({
                 const latestDate = latestHistory?.updatedAt || r.remarkUpdatedAt;
                 const updatedBy = latestHistory?.updatedBy || r.counselorName;
 
-                const recordId = r._id || r.id || `rec-${idx}`;
+                const recordId = r._id || r.id || `rec-${startIndex + idx}`;
                 return (
                   <tr
                     key={recordId}
                     className="hover:bg-gray-50/50 transition-colors"
                   >
                     <td className="px-4 py-4 text-xs font-semibold text-gray-400">
-                      {idx + 1}
+                      {startIndex + idx + 1}
                     </td>
 
                     {/* Student Name */}
@@ -290,6 +304,13 @@ export default function InstituteTable({
           </tbody>
         </table>
       </div>
+
+      <PaginationBar
+        currentPage={safePage}
+        totalItems={records.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </div>
   );
 }
