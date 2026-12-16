@@ -25,6 +25,8 @@ export const INSTITUTE_SOURCES = [
   "Referral / Friend",
   "Poster / Banner / Pamphlet",
   "WhatsApp Enquiry",
+  "Telephone",
+  "Field",
   "Other",
 ];
 
