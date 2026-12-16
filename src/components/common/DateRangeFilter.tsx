@@ -17,6 +17,7 @@ interface DateRangeFilterProps {
   startDate: string;
   endDate: string;
   onChange: (startDate: string, endDate: string) => void;
+  defaultPreset?: DatePreset;
 }
 
 function toLocalDateInputValue(date: Date): string {
@@ -67,68 +68,68 @@ export function matchesDateRangeFilter(
   return true;
 }
 
+/** Computes local YYYY-MM-DD start/end bounds for a given date preset. */
+export function getDateRangeForPreset(preset: DatePreset): {
+  startDate: string;
+  endDate: string;
+} {
+  const now = new Date();
+  const todayStr = toLocalDateInputValue(now);
+
+  switch (preset) {
+    case 'today':
+      return { startDate: todayStr, endDate: todayStr };
+    case 'yesterday': {
+      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+      const yestStr = toLocalDateInputValue(yest);
+      return { startDate: yestStr, endDate: yestStr };
+    }
+    case '7days': {
+      const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+      return { startDate: toLocalDateInputValue(from), endDate: todayStr };
+    }
+    case '30days': {
+      const from = subtractMonths(now, 1);
+      return { startDate: toLocalDateInputValue(from), endDate: todayStr };
+    }
+    case 'this_month': {
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      return { startDate: toLocalDateInputValue(monthStart), endDate: todayStr };
+    }
+    case '1year': {
+      const from = subtractMonths(now, 12);
+      return { startDate: toLocalDateInputValue(from), endDate: todayStr };
+    }
+    case 'all':
+    case 'custom':
+    default:
+      return { startDate: '', endDate: '' };
+  }
+}
+
 /** Shared date preset dropdown with expandable Custom From/To date inputs. */
 export default function DateRangeFilter({
   startDate,
   endDate,
   onChange,
+  defaultPreset = 'all',
 }: DateRangeFilterProps) {
-  const [preset, setPreset] = useState<DatePreset>('all');
+  const [preset, setPreset] = useState<DatePreset>(defaultPreset);
   const fromInputRef = useRef<HTMLInputElement>(null);
 
   const handlePresetChange = (nextPreset: DatePreset) => {
     setPreset(nextPreset);
-    const now = new Date();
-    const todayStr = toLocalDateInputValue(now);
-
-    if (nextPreset === 'all') {
-      onChange('', '');
-      return;
-    }
-
-    if (nextPreset === 'today') {
-      onChange(todayStr, todayStr);
-      return;
-    }
-
-    if (nextPreset === 'yesterday') {
-      const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-      const yestStr = toLocalDateInputValue(yest);
-      onChange(yestStr, yestStr);
-      return;
-    }
-
-    if (nextPreset === '7days') {
-      const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
-      onChange(toLocalDateInputValue(from), todayStr);
-      return;
-    }
-
-    if (nextPreset === '30days') {
-      // Exact 1 calendar month back from current date
-      const from = subtractMonths(now, 1);
-      onChange(toLocalDateInputValue(from), todayStr);
-      return;
-    }
-
-    if (nextPreset === 'this_month') {
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      onChange(toLocalDateInputValue(monthStart), todayStr);
-      return;
-    }
-
-    if (nextPreset === '1year') {
-      const from = subtractMonths(now, 12);
-      onChange(toLocalDateInputValue(from), todayStr);
-      return;
-    }
 
     if (nextPreset === 'custom') {
       // Focus the From date picker once custom inputs mount
       setTimeout(() => {
         fromInputRef.current?.focus();
       }, 0);
+      return;
     }
+
+    const range = getDateRangeForPreset(nextPreset);
+    onChange(range.startDate, range.endDate);
   };
 
   const handleClear = () => {

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import { INSTITUTE_SOURCES } from '../constants';
+import DateRangeFilter from '@/components/common/DateRangeFilter';
 
 interface InstituteFiltersProps {
   searchTerm: string;
@@ -17,6 +18,9 @@ interface InstituteFiltersProps {
   filterCounselor: string;
   onFilterCounselorChange: (value: string) => void;
   counselors: string[];
+  startDate: string;
+  endDate: string;
+  onDateChange: (startDate: string, endDate: string) => void;
   courses: string[];
 }
 
@@ -33,6 +37,9 @@ export default function InstituteFilters({
   filterCounselor,
   onFilterCounselorChange,
   counselors,
+  startDate,
+  endDate,
+  onDateChange,
   courses,
 }: InstituteFiltersProps) {
   return (
@@ -116,6 +123,14 @@ export default function InstituteFilters({
             ))}
           </select>
         </div>
+
+        {/* Date Filter Dropdown */}
+        <DateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onChange={onDateChange}
+          defaultPreset="7days"
+        />
       </div>
     </div>
   );

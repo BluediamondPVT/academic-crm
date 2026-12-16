@@ -26,6 +26,9 @@ interface InstituteViewProps {
   filterCounselor: string;
   onFilterCounselorChange: (value: string) => void;
   counselors: string[];
+  startDate: string;
+  endDate: string;
+  onDateChange: (startDate: string, endDate: string) => void;
   courses: string[];
   onSelectRecord?: (record: InstituteRecord) => void;
   onEditRecord?: (record: InstituteRecord) => void;
@@ -53,6 +56,9 @@ export default function InstituteView({
   filterCounselor,
   onFilterCounselorChange,
   counselors,
+  startDate,
+  endDate,
+  onDateChange,
   courses,
   onSelectRecord,
   onEditRecord,
@@ -94,6 +100,9 @@ export default function InstituteView({
         filterCounselor={filterCounselor}
         onFilterCounselorChange={onFilterCounselorChange}
         counselors={counselors}
+        startDate={startDate}
+        endDate={endDate}
+        onDateChange={onDateChange}
         courses={courses}
       />
 

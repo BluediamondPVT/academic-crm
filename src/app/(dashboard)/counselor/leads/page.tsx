@@ -9,6 +9,7 @@ import AcademicView from './components/AcademicView';
 import InstituteView from './components/InstituteView';
 import InstituteAdmissionModal from './components/InstituteAdmissionModal';
 import InstitutePaySlipModal from '@/components/common/InstitutePaySlipModal';
+import { getDateRangeForPreset, matchesDateRangeFilter } from '@/components/common/DateRangeFilter';
 
 export default function CounselorStudentsPage() {
   const router = useRouter();
@@ -44,6 +45,9 @@ export default function CounselorStudentsPage() {
   const [instituteFilterSource, setInstituteFilterSource] = useState('ALL');
   const [instituteFilterCounselor, setInstituteFilterCounselor] = useState('ALL');
   const [instituteFilterStatus, setInstituteFilterStatus] = useState('ALL');
+  const defaultInstituteRange = getDateRangeForPreset('7days');
+  const [instituteStartDate, setInstituteStartDate] = useState(defaultInstituteRange.startDate);
+  const [instituteEndDate, setInstituteEndDate] = useState(defaultInstituteRange.endDate);
 
   // BDIT Admission & Pay Slip Modals
   const [admittingRecord, setAdmittingRecord] = useState<InstituteRecord | null>(null);
@@ -214,7 +218,13 @@ export default function CounselorStudentsPage() {
     const matchesStatus =
       instituteFilterStatus === 'ALL' || (r.status || 'New Lead') === instituteFilterStatus;
 
-    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesStatus;
+    const matchesDate = matchesDateRangeFilter(
+      r.createdAt || r.updatedAt,
+      instituteStartDate,
+      instituteEndDate
+    );
+
+    return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesStatus && matchesDate;
   });
 
   const handleSelectStudent = (student: StudentRecord) => {
@@ -331,6 +341,12 @@ export default function CounselorStudentsPage() {
           filterCounselor={instituteFilterCounselor}
           onFilterCounselorChange={setInstituteFilterCounselor}
           counselors={availableInstituteCounselors}
+          startDate={instituteStartDate}
+          endDate={instituteEndDate}
+          onDateChange={(s, e) => {
+            setInstituteStartDate(s);
+            setInstituteEndDate(e);
+          }}
           courses={INSTITUTE_COURSES}
           onSelectRecord={handleSelectInstituteStudent}
           onEditRecord={handleEditInstituteStudent}

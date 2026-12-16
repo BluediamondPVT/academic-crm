@@ -33,6 +33,7 @@ import {
 import InstitutePaySlipModal from "@/components/common/InstitutePaySlipModal";
 import InstituteInstallmentModal from "../counselor/leads/components/InstituteInstallmentModal";
 import DateRangeFilter, {
+  getDateRangeForPreset,
   matchesDateRangeFilter,
 } from "@/components/common/DateRangeFilter";
 
@@ -43,8 +44,9 @@ export default function InstituteAdmissionsPage() {
   const [selectedBranch, setSelectedBranch] = useState<string>("all");
   const [selectedCourse, setSelectedCourse] = useState<string>("all");
   const [selectedCounselor, setSelectedCounselor] = useState<string>("all");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const defaultDateRange = getDateRangeForPreset("7days");
+  const [startDate, setStartDate] = useState(defaultDateRange.startDate);
+  const [endDate, setEndDate] = useState(defaultDateRange.endDate);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
@@ -654,6 +656,7 @@ export default function InstituteAdmissionsPage() {
             <DateRangeFilter
               startDate={startDate}
               endDate={endDate}
+              defaultPreset="7days"
               onChange={(s, e) => {
                 setStartDate(s);
                 setEndDate(e);
