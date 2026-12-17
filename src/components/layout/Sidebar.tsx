@@ -15,6 +15,8 @@ import {
   Headset,
   ClipboardList,
   Laptop,
+  ChevronDown,
+  UserCheck,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -26,6 +28,9 @@ export default function Sidebar({ role }: SidebarProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [taskCount, setTaskCount] = useState(0);
   const [hasTasks, setHasTasks] = useState(role === "STAFF");
+  const [isCounselorsOpen, setIsCounselorsOpen] = useState(false);
+  const [counselorsList, setCounselorsList] = useState<{ _id: string; name: string }[]>([]);
+  const [counselorsLoading, setCounselorsLoading] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -76,6 +81,33 @@ export default function Sidebar({ role }: SidebarProps) {
       window.removeEventListener("focus", handleFocus);
     };
   }, [role, pathname]);
+
+  useEffect(() => {
+    if (role !== "ADMIN") return;
+    let isMounted = true;
+
+    const loadCounselors = async () => {
+      setCounselorsLoading(true);
+      try {
+        const res = await fetch("/api/admin/counselors?role=COUNSELOR");
+        if (res.ok && isMounted) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            setCounselorsList(data.filter((c: any) => c.isActive !== false));
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching counselors for sidebar:", err);
+      } finally {
+        if (isMounted) setCounselorsLoading(false);
+      }
+    };
+
+    loadCounselors();
+    return () => {
+      isMounted = false;
+    };
+  }, [role]);
 
   const handleLogout = async () => {
     try {
@@ -246,6 +278,67 @@ export default function Sidebar({ role }: SidebarProps) {
             </Link>
           );
         })}
+
+        {/* Dropdownable All Counselor Tab (Super Admin Only) */}
+        {role === "ADMIN" && (
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setIsCounselorsOpen((prev) => !prev)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group w-full text-left outline-none focus:outline-none cursor-pointer ${
+                isCounselorsOpen
+                  ? "bg-slate-800/80 text-white"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+              } ${isCollapsed && !isMobileOpen ? "justify-center" : ""}`}
+            >
+              <UserCheck
+                size={20}
+                className={
+                  isCounselorsOpen
+                    ? "text-indigo-400 shrink-0"
+                    : "text-slate-400 group-hover:text-white transition-colors shrink-0"
+                }
+              />
+              {(!isCollapsed || isMobileOpen) && (
+                <>
+                  <span className="text-sm font-medium flex-1">
+                    All Counselor
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`text-slate-400 transition-transform duration-200 ${
+                      isCounselorsOpen ? "rotate-180 text-indigo-400" : ""
+                    }`}
+                  />
+                </>
+              )}
+            </button>
+
+            {isCounselorsOpen && (!isCollapsed || isMobileOpen) && (
+              <div className="ml-4 pl-3 border-l border-slate-700/80 space-y-1 py-1">
+                {counselorsLoading ? (
+                  <div className="px-3 py-1.5 text-xs text-slate-500 select-none">
+                    Loading...
+                  </div>
+                ) : counselorsList.length === 0 ? (
+                  <div className="px-3 py-1.5 text-xs text-slate-500 select-none">
+                    No counselors found
+                  </div>
+                ) : (
+                  counselorsList.map((c) => (
+                    <div
+                      key={c._id}
+                      className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 select-none cursor-default"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" />
+                      <span className="truncate">{c.name}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </nav>
 
       {/* Logout Area */}
