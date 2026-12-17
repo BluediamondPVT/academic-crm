@@ -66,7 +66,7 @@ export default function ConfirmedAdmissionsPage() {
   const fetchAdmissions = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/students');
+      const res = await fetch('/api/students?scope=admissions');
       if (res.ok) {
         const data = await res.json();
         // Filter for strictly 'Admission' status and sort by updatedAt descending (latest first)

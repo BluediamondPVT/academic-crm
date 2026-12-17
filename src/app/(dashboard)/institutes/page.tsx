@@ -122,7 +122,7 @@ export default function InstituteAdmissionsPage() {
   const fetchAdmissions = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/institute/students");
+      const res = await fetch("/api/institute/students?scope=admissions");
       if (res.ok) {
         const data = await res.json();
         // Filter strictly for 'Admission' or 'Enrolled' status

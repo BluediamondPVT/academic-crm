@@ -30,7 +30,19 @@ export async function GET(
       );
     }
 
-    if (!["ADMIN", "ACADEMIC", "COUNSELOR"].includes(auth.user.role)) {
+    if (auth.user.role === "COUNSELOR") {
+      const userIdStr = (auth.user as any).userId?.toString();
+      const userName =
+        (auth.user as any).name || req.cookies.get("userName")?.value;
+      const isOwner =
+        (userIdStr && student.counselorId?.toString() === userIdStr) ||
+        (userName && student.counselorName === userName);
+      const isAdmission =
+        student.status === "Admission" || student.status === "Enrolled";
+      if (!isOwner && !isAdmission) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    } else if (!["ADMIN", "ACADEMIC"].includes(auth.user.role)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -76,7 +88,17 @@ export async function PATCH(
       req.cookies.get("userName")?.value ||
       "Counselor";
 
-    if (!["ADMIN", "ACADEMIC", "COUNSELOR"].includes(auth.user.role)) {
+    if (auth.user.role === "COUNSELOR") {
+      const userIdStr = (auth.user as any).userId?.toString();
+      const isOwner =
+        (userIdStr && student.counselorId?.toString() === userIdStr) ||
+        student.counselorName === userName;
+      const isAdmission =
+        student.status === "Admission" || student.status === "Enrolled";
+      if (!isOwner && !isAdmission) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    } else if (!["ADMIN", "ACADEMIC"].includes(auth.user.role)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

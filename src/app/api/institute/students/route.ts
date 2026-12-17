@@ -15,14 +15,24 @@ export async function GET(req: NextRequest) {
     }
 
     let filter: any = {};
+    const { searchParams } = new URL(req.url);
+    const scope = searchParams.get("scope");
 
-    // Allow ADMIN, ACADEMIC, and COUNSELOR to view all shared institute records
-    if (
-      auth.user.role === "ADMIN" ||
-      auth.user.role === "ACADEMIC" ||
-      auth.user.role === "COUNSELOR"
-    ) {
-      const { searchParams } = new URL(req.url);
+    if (auth.user.role === "COUNSELOR") {
+      if (scope === "admissions") {
+        // Counselors can view all counselors' confirmed admissions
+        filter = { status: { $in: ["Admission", "Enrolled"] } };
+      } else {
+        // On Leads, each counselor only sees their own leads
+        const userIdStr = (auth.user as any).userId?.toString();
+        const userName =
+          (auth.user as any).name || req.cookies.get("userName")?.value;
+        const orConditions: any[] = [];
+        if (userIdStr) orConditions.push({ counselorId: userIdStr });
+        if (userName) orConditions.push({ counselorName: userName });
+        filter = orConditions.length > 0 ? { $or: orConditions } : { _id: null };
+      }
+    } else if (auth.user.role === "ADMIN" || auth.user.role === "ACADEMIC") {
       const filterCounselorId = searchParams.get("counselorId");
       const filterCounselorName = searchParams.get("counselorName");
       if (filterCounselorId && filterCounselorId !== "ALL") {
@@ -35,7 +45,6 @@ export async function GET(req: NextRequest) {
     }
 
     // URL Query Filters
-    const { searchParams } = new URL(req.url);
     const search = searchParams.get("search");
     const course = searchParams.get("course");
     const status = searchParams.get("status");

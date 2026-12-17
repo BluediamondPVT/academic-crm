@@ -13,8 +13,23 @@ export async function GET(req: NextRequest) {
     }
 
     let filter: any = {};
-    if (auth.user.role === 'ADMIN' || auth.user.role === 'ACADEMIC' || auth.user.role === 'COUNSELOR') {
-      const { searchParams } = new URL(req.url);
+    const { searchParams } = new URL(req.url);
+    const scope = searchParams.get('scope');
+
+    if (auth.user.role === 'COUNSELOR') {
+      if (scope === 'admissions') {
+        // Counselors can view all counselors' confirmed admissions
+        filter = { status: 'Admission' };
+      } else {
+        // On Leads, each counselor only sees their own leads
+        const userIdStr = (auth.user as any).userId?.toString();
+        const userName = (auth.user as any).name || req.cookies.get('userName')?.value;
+        const orConditions: any[] = [];
+        if (userIdStr) orConditions.push({ counselorId: userIdStr });
+        if (userName) orConditions.push({ counselorName: userName });
+        filter = orConditions.length > 0 ? { $or: orConditions } : { _id: null };
+      }
+    } else if (auth.user.role === 'ADMIN' || auth.user.role === 'ACADEMIC') {
       const filterCounselorId = searchParams.get('counselorId');
       const filterCounselorName = searchParams.get('counselorName');
       if (filterCounselorId && filterCounselorId !== 'ALL') {

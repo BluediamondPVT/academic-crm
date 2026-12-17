@@ -27,7 +27,17 @@ export async function GET(
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
-    if (!['ADMIN', 'ACADEMIC', 'COUNSELOR'].includes(auth.user.role)) {
+    if (auth.user.role === 'COUNSELOR') {
+      const userIdStr = (auth.user as any).userId?.toString();
+      const userName = (auth.user as any).name || req.cookies.get('userName')?.value;
+      const isOwner =
+        (userIdStr && student.counselorId?.toString() === userIdStr) ||
+        (userName && student.counselorName === userName);
+      const isAdmission = student.status === 'Admission';
+      if (!isOwner && !isAdmission) {
+        return NextResponse.json({ error: 'Forbidden: You do not have permission to view this student record' }, { status: 403 });
+      }
+    } else if (!['ADMIN', 'ACADEMIC'].includes(auth.user.role)) {
       return NextResponse.json({ error: 'Forbidden: You do not have permission to view this student record' }, { status: 403 });
     }
 
@@ -61,13 +71,20 @@ export async function PUT(
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
-    if (!['ADMIN', 'ACADEMIC', 'COUNSELOR'].includes(auth.user.role)) {
-      return NextResponse.json({ error: 'Forbidden: You do not have permission to modify this student record' }, { status: 403 });
-    }
-
     if (auth.user.role === 'COUNSELOR') {
+      const userIdStr = (auth.user as any).userId?.toString();
+      const userName = (auth.user as any).name || req.cookies.get('userName')?.value;
+      const isOwner =
+        (userIdStr && existingStudent.counselorId?.toString() === userIdStr) ||
+        (userName && existingStudent.counselorName === userName);
+      const isAdmission = existingStudent.status === 'Admission';
+      if (!isOwner && !isAdmission) {
+        return NextResponse.json({ error: 'Forbidden: You do not have permission to modify this student record' }, { status: 403 });
+      }
       delete body.counselorId;
       delete body.counselorName;
+    } else if (!['ADMIN', 'ACADEMIC'].includes(auth.user.role)) {
+      return NextResponse.json({ error: 'Forbidden: You do not have permission to modify this student record' }, { status: 403 });
     }
 
     const currentStatus = body.status || existingStudent.status || 'Active On Call';
