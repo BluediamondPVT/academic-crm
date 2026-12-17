@@ -215,11 +215,10 @@ export default function CounselorStudentsPage() {
     const matchesCounselor =
       instituteFilterCounselor === 'ALL' || r.counselorName === instituteFilterCounselor;
 
-    const matchesDate = matchesDateRangeFilter(
-      r.createdAt || r.updatedAt,
-      instituteStartDate,
-      instituteEndDate
-    );
+    const matchesDate =
+      matchesDateRangeFilter(r.createdAt, instituteStartDate, instituteEndDate) ||
+      matchesDateRangeFilter(r.updatedAt, instituteStartDate, instituteEndDate) ||
+      matchesDateRangeFilter(r.remarkUpdatedAt, instituteStartDate, instituteEndDate);
 
     return matchesSearch && matchesCourse && matchesBranch && matchesSource && matchesCounselor && matchesDate;
   });

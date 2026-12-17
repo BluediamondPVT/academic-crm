@@ -820,8 +820,9 @@ export default function InstituteAdmissionsPage() {
                     .join(" ");
                   const recordId = student._id || student.id || `inst-${index}`;
 
-                  const admissionDateFormatted = student.createdAt
-                    ? new Date(student.createdAt).toLocaleDateString("en-GB", {
+                  const admissionDateRaw = student.admissionDate || student.createdAt;
+                  const admissionDateFormatted = admissionDateRaw
+                    ? new Date(admissionDateRaw).toLocaleDateString("en-GB", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
