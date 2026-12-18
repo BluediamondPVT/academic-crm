@@ -325,15 +325,28 @@ export default function Sidebar({ role }: SidebarProps) {
                     No counselors found
                   </div>
                 ) : (
-                  counselorsList.map((c) => (
-                    <div
-                      key={c._id}
-                      className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 select-none cursor-default"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" />
-                      <span className="truncate">{c.name}</span>
-                    </div>
-                  ))
+                  counselorsList.map((c) => {
+                    const counselorHref = `/admin/staff/${c._id}`;
+                    const isCounselorActive = pathname === counselorHref;
+                    return (
+                      <Link
+                        key={c._id}
+                        href={counselorHref}
+                        className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          isCounselorActive
+                            ? "bg-indigo-600/20 text-indigo-300 font-bold"
+                            : "text-slate-300 hover:text-white hover:bg-slate-800/70"
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isCounselorActive ? "bg-indigo-400" : "bg-slate-500"
+                          }`}
+                        />
+                        <span className="truncate">{c.name}</span>
+                      </Link>
+                    );
+                  })
                 )}
               </div>
             )}

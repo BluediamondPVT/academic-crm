@@ -1,9 +1,77 @@
 import { NextResponse, NextRequest } from "next/server";
 import connectToDatabase from "@/lib/db";
 import User from "@/models/User";
+import Student from "@/models/Student";
+import InstituteStudent from "@/models/InstituteStudent";
+import Task from "@/models/Task";
 import { ROLES } from "@/config/roles";
 import bcrypt from "bcryptjs";
 import { verifyApiAuth } from "@/utils/authGuard";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await connectToDatabase();
+    const auth = await verifyApiAuth(req);
+    if (auth.error || !auth.user || auth.user.role !== ROLES.ADMIN) {
+      return NextResponse.json(
+        { error: "Unauthorized. Admin access required." },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await params;
+    if (!id) {
+      return NextResponse.json({ error: "ID is required" }, { status: 400 });
+    }
+
+    const counselor = await User.findById(id).select("-password").lean();
+    if (!counselor) {
+      return NextResponse.json(
+        { error: "Counselor not found" },
+        { status: 404 }
+      );
+    }
+
+    const counselorFilter = {
+      $or: [
+        { counselorId: id },
+        { counselorName: (counselor as any).name },
+      ],
+    };
+
+    const [instituteLeads, academicLeads, tasks] = await Promise.all([
+      InstituteStudent.find(counselorFilter)
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .lean(),
+      Student.find(counselorFilter)
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .lean(),
+      Task.find({ assignee: id })
+        .sort({ createdAt: -1 })
+        .select("title status priority dueDate createdAt")
+        .lean(),
+    ]);
+
+    return NextResponse.json(
+      {
+        counselor,
+        instituteLeads,
+        academicLeads,
+        tasks,
+      },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    console.error("Error fetching counselor profile:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to fetch counselor profile" },
+      { status: 500 }
+    );
+  }
+}
 
 export async function PUT(
   req: NextRequest,
