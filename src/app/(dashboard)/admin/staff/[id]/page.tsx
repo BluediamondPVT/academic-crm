@@ -26,6 +26,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import DateRangeFilter, {
+  getDateRangeForPreset,
   matchesDateRangeFilter,
 } from '@/components/common/DateRangeFilter';
 import PaginationBar from '@/components/common/PaginationBar';
@@ -34,6 +35,7 @@ import {
   InstituteRecord,
   StudentRecord,
 } from '@/app/(dashboard)/counselor/leads/types';
+import CounselorAnalyticsCharts from './components/CounselorAnalyticsCharts';
 
 interface CounselorInfo {
   _id: string;
@@ -71,8 +73,9 @@ export default function CounselorProfilePage() {
   const [activeTab, setActiveTab] = useState<'institute' | 'academic' | 'tasks'>('institute');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const defaultDateRange = getDateRangeForPreset('7days');
+  const [startDate, setStartDate] = useState(defaultDateRange.startDate);
+  const [endDate, setEndDate] = useState(defaultDateRange.endDate);
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -343,6 +346,7 @@ export default function CounselorProfilePage() {
           <DateRangeFilter
             startDate={startDate}
             endDate={endDate}
+            defaultPreset="7days"
             onChange={(s, e) => {
               setStartDate(s);
               setEndDate(e);
@@ -674,6 +678,19 @@ export default function CounselorProfilePage() {
           </div>
         </div>
       </div>
+
+      {/* Recharts Visual Analytics Suite */}
+      <CounselorAnalyticsCharts
+        activeTrack={activeTrack}
+        instituteLeads={dateFilteredInst}
+        academicLeads={dateFilteredAcad}
+        totalLeadsCount={totalLeadsCount}
+        totalAdmissionsCount={totalAdmissionsCount}
+        conversionRate={conversionRate}
+        totalCourseFeeValue={totalCourseFeeValue}
+        totalCollectedFee={totalCollectedFee}
+        totalPendingFee={totalPendingFee}
+      />
 
       {/* Tabbed Records Container */}
       <div className="bg-white rounded-2xl border border-gray-150 shadow-xs overflow-hidden">
