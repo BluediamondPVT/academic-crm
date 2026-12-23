@@ -719,23 +719,25 @@ export default function CounselorAnalyticsCharts({
           </div>
 
           {/* Row 3: Source/University Conversion + Top Courses Performance */}
-          {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-white rounded-2xl border border-gray-150 p-5 shadow-2xs">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                     <BarChart3 className="h-4 w-4 text-cyan-600" />
                     {isInstitute
-                      ? 'Lead Sources: Leads vs Admissions'
-                      : 'Universities: Leads vs Admissions'}
+                      ? "Lead Sources: Leads vs Admissions"
+                      : "Universities: Leads vs Admissions"}
                   </h3>
                   <p className="text-[11px] text-gray-400 mt-0.5">
-                    Which {isInstitute ? 'source' : 'university'} brings actual admissions
+                    Which {isInstitute ? "source" : "university"} brings actual
+                    admissions
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] font-bold">
                   <span className="flex items-center gap-1 text-indigo-600">
-                    <span className="h-2 w-2 rounded-full bg-indigo-500" /> Leads
+                    <span className="h-2 w-2 rounded-full bg-indigo-500" />{" "}
+                    Leads
                   </span>
                   <span className="flex items-center gap-1 text-emerald-600">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" /> Adm
@@ -745,7 +747,7 @@ export default function CounselorAnalyticsCharts({
 
               {sourceConversionData.length === 0 ? (
                 <div className="h-60 flex items-center justify-center text-xs text-gray-400 italic">
-                  No {isInstitute ? 'source' : 'university'} data in range
+                  No {isInstitute ? "source" : "university"} data in range
                 </div>
               ) : (
                 <div className="h-60 w-full">
@@ -754,16 +756,28 @@ export default function CounselorAnalyticsCharts({
                       data={sourceConversionData}
                       margin={{ top: 10, right: 10, left: -18, bottom: 0 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#f1f5f9"
+                        vertical={false}
+                      />
                       <XAxis
                         dataKey="shortName"
-                        tick={{ fontSize: 10, fill: '#475569', fontWeight: 600 }}
+                        tick={{
+                          fontSize: 10,
+                          fill: "#475569",
+                          fontWeight: 600,
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         allowDecimals={false}
-                        tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                        tick={{
+                          fontSize: 11,
+                          fill: "#64748b",
+                          fontWeight: 600,
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -821,11 +835,19 @@ export default function CounselorAnalyticsCharts({
                       layout="vertical"
                       margin={{ top: 4, right: 16, left: 10, bottom: 0 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#f1f5f9"
+                        horizontal={false}
+                      />
                       <XAxis
                         type="number"
                         allowDecimals={false}
-                        tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                        tick={{
+                          fontSize: 11,
+                          fill: "#64748b",
+                          fontWeight: 600,
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -833,7 +855,11 @@ export default function CounselorAnalyticsCharts({
                         type="category"
                         dataKey="shortName"
                         width={110}
-                        tick={{ fontSize: 10, fill: '#334155', fontWeight: 700 }}
+                        tick={{
+                          fontSize: 10,
+                          fill: "#334155",
+                          fontWeight: 700,
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -857,7 +883,7 @@ export default function CounselorAnalyticsCharts({
                 </div>
               )}
             </div>
-          </div> */}
+          </div>
         </div>
       )}
     </div>
