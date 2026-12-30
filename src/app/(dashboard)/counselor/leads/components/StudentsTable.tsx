@@ -124,10 +124,22 @@ export default function StudentsTable({
                     <div className="text-xs font-bold text-[#112a46]">{student.name}</div>
                   </td>
                   <td className="px-4 py-4">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-900 bg-gray-100 px-1 py-1 rounded-lg">
-                      <Phone className="h-3.5 w-3.5 text-gray-500" />
-                      {student.phoneNumber}
-                    </div>
+                    {student.phoneNumber ? (
+                      <a
+                        href={`tel:${student.phoneNumber.replace(/[^\d+]/g, '')}`}
+                        onClick={(e) => e.stopPropagation()}
+                        title={`Call ${student.phoneNumber}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-900 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-gray-500" />
+                        {student.phoneNumber}
+                      </a>
+                    ) : (
+                      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 bg-gray-100 px-2 py-1 rounded-lg">
+                        <Phone className="h-3.5 w-3.5 text-gray-400" />
+                        —
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-4">
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-lg">

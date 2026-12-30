@@ -163,10 +163,22 @@ export default function InstituteTable({
 
                     {/* Contact Info */}
                     <td className="px-4 py-4">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                        <Phone className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                        <span>{r.mobile}</span>
-                      </div>
+                      {r.mobile ? (
+                        <a
+                          href={`tel:${r.mobile.replace(/[^\d+]/g, '')}`}
+                          onClick={(e) => e.stopPropagation()}
+                          title={`Call ${r.mobile}`}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800 hover:text-indigo-600 hover:underline transition-colors cursor-pointer"
+                        >
+                          <Phone className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                          <span>{r.mobile}</span>
+                        </a>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-gray-400">
+                          <Phone className="h-3.5 w-3.5 shrink-0" />
+                          <span>—</span>
+                        </div>
+                      )}
                       {r.parentName && (
                         <div className="text-[11px] text-gray-500 mt-0.5 truncate max-w-[180px]">
                           Parent: <span className="font-medium text-gray-700">{r.parentName}</span>
