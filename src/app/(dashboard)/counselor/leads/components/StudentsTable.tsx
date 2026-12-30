@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Loader2, User, Phone, Building, Eye, Mail, Edit, Trash2, ShieldCheck, UserCheck, GraduationCap } from 'lucide-react';
 import { StudentRecord } from '../types';
 import PaginationBar from '@/components/common/PaginationBar';
+import { logPhoneCall } from '@/utils/callTracker';
 
 const PAGE_SIZE = 20;
 
@@ -127,7 +128,15 @@ export default function StudentsTable({
                     {student.phoneNumber ? (
                       <a
                         href={`tel:${student.phoneNumber.replace(/[^\d+]/g, '')}`}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          logPhoneCall({
+                            leadId: student._id,
+                            leadName: student.name,
+                            phoneNumber: student.phoneNumber,
+                            track: 'academic',
+                          });
+                        }}
                         title={`Call ${student.phoneNumber}`}
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-900 bg-gray-100 hover:bg-indigo-50 hover:text-indigo-700 px-2 py-1 rounded-lg transition-colors cursor-pointer"
                       >

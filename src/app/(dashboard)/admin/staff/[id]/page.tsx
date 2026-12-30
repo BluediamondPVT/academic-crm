@@ -24,6 +24,9 @@ import {
   AlertCircle,
   Award,
   Sparkles,
+  PhoneCall,
+  Repeat,
+  UserCheck,
 } from 'lucide-react';
 import DateRangeFilter, {
   getDateRangeForPreset,
@@ -55,6 +58,15 @@ interface CounselorTask {
   createdAt?: string;
 }
 
+interface CallLogEntry {
+  _id: string;
+  phoneNumber: string;
+  leadId?: string;
+  leadName?: string;
+  track: 'institute' | 'academic';
+  calledAt: string;
+}
+
 const PAGE_SIZE = 20;
 
 export default function CounselorProfilePage() {
@@ -68,9 +80,10 @@ export default function CounselorProfilePage() {
   const [instituteLeads, setInstituteLeads] = useState<InstituteRecord[]>([]);
   const [academicLeads, setAcademicLeads] = useState<StudentRecord[]>([]);
   const [tasks, setTasks] = useState<CounselorTask[]>([]);
+  const [callLogs, setCallLogs] = useState<CallLogEntry[]>([]);
 
   const [activeTrack, setActiveTrack] = useState<'institute' | 'academic'>('institute');
-  const [activeTab, setActiveTab] = useState<'institute' | 'academic' | 'tasks'>('institute');
+  const [activeTab, setActiveTab] = useState<'institute' | 'academic' | 'calls' | 'tasks'>('institute');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const defaultDateRange = getDateRangeForPreset('7days');
@@ -97,6 +110,7 @@ export default function CounselorProfilePage() {
           setInstituteLeads(Array.isArray(data.instituteLeads) ? data.instituteLeads : []);
           setAcademicLeads(Array.isArray(data.academicLeads) ? data.academicLeads : []);
           setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+          setCallLogs(Array.isArray(data.callLogs) ? data.callLogs : []);
         }
       } catch (err: any) {
         if (isMounted) setError(err.message || 'Unable to load profile');
@@ -167,6 +181,56 @@ export default function CounselorProfilePage() {
 
   // Separate Track-Specific Metrics (Zero Mashup between Institute & Academic)
   const isInstituteTrack = activeTrack === 'institute';
+
+  // Calling Activity Metrics (Date & Track Filtered)
+  const dateFilteredCalls = callLogs.filter((c) => {
+    if (c.track !== activeTrack) return false;
+    if (!hasDateFilter) return true;
+    return matchesDateRangeFilter(c.calledAt, startDate, endDate);
+  });
+
+  const callGroupsMap = dateFilteredCalls.reduce<
+    Record<
+      string,
+      {
+        phoneNumber: string;
+        leadName: string;
+        count: number;
+        firstCalledAt: string;
+        lastCalledAt: string;
+      }
+    >
+  >((acc, c) => {
+    const phone = c.phoneNumber || 'Unknown';
+    if (!acc[phone]) {
+      acc[phone] = {
+        phoneNumber: phone,
+        leadName: c.leadName || 'Unknown Lead',
+        count: 0,
+        firstCalledAt: c.calledAt,
+        lastCalledAt: c.calledAt,
+      };
+    }
+    acc[phone].count += 1;
+    if (c.leadName && acc[phone].leadName === 'Unknown Lead') {
+      acc[phone].leadName = c.leadName;
+    }
+    if (new Date(c.calledAt).getTime() > new Date(acc[phone].lastCalledAt).getTime()) {
+      acc[phone].lastCalledAt = c.calledAt;
+    }
+    if (new Date(c.calledAt).getTime() < new Date(acc[phone].firstCalledAt).getTime()) {
+      acc[phone].firstCalledAt = c.calledAt;
+    }
+    return acc;
+  }, {});
+
+  const groupedCallRecords = Object.values(callGroupsMap).sort(
+    (a, b) => new Date(b.lastCalledAt).getTime() - new Date(a.lastCalledAt).getTime()
+  );
+  const totalCallsCount = dateFilteredCalls.length;
+  const uniquePeopleCalledCount = groupedCallRecords.length;
+  const repeatCallsCount = Math.max(0, totalCallsCount - uniquePeopleCalledCount);
+  const repeatLeadsCount = groupedCallRecords.filter((g) => g.count > 1).length;
 
   const instAdmissions = dateFilteredInst.filter(
     (r) => r.status === 'Admission' || r.status === 'Enrolled'
@@ -307,11 +371,22 @@ export default function CounselorProfilePage() {
     return !q || t.title.toLowerCase().includes(q) || t.status.toLowerCase().includes(q);
   });
 
+  const filteredCallsTable = groupedCallRecords.filter((c) => {
+    const q = searchTerm.toLowerCase();
+    return (
+      !q ||
+      c.leadName.toLowerCase().includes(q) ||
+      c.phoneNumber.includes(searchTerm)
+    );
+  });
+
   const activeRowsCount =
     activeTab === 'institute'
       ? filteredInstTable.length
       : activeTab === 'academic'
       ? filteredAcadTable.length
+      : activeTab === 'calls'
+      ? filteredCallsTable.length
       : filteredTasksTable.length;
 
   const totalPages = Math.max(1, Math.ceil(activeRowsCount / PAGE_SIZE));
@@ -320,6 +395,7 @@ export default function CounselorProfilePage() {
 
   const paginatedInst = filteredInstTable.slice(startIndex, startIndex + PAGE_SIZE);
   const paginatedAcad = filteredAcadTable.slice(startIndex, startIndex + PAGE_SIZE);
+  const paginatedCalls = filteredCallsTable.slice(startIndex, startIndex + PAGE_SIZE);
   const paginatedTasks = filteredTasksTable.slice(startIndex, startIndex + PAGE_SIZE);
 
   const initials = counselor.name
@@ -468,6 +544,60 @@ export default function CounselorProfilePage() {
           <GraduationCap className="h-4 w-4" />
           2. Academic Degree ({dateFilteredAcad.length})
         </button>
+      </div>
+
+      {/* Calling Activity Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-indigo-100 shadow-2xs flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              Total Calling Clicks
+            </span>
+            <div className="mt-1 text-2xl font-black text-[#112a46]">
+              {totalCallsCount}
+            </div>
+            <span className="text-[10px] text-indigo-600 font-semibold">
+              {isInstituteTrack ? 'BDIT' : 'Academic'} dialer clicks in range
+            </span>
+          </div>
+          <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+            <PhoneCall className="h-5 w-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              Unique People Called
+            </span>
+            <div className="mt-1 text-2xl font-black text-emerald-600">
+              {uniquePeopleCalledCount}
+            </div>
+            <span className="text-[10px] text-emerald-600 font-semibold">
+              Distinct student numbers dialed
+            </span>
+          </div>
+          <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+            <UserCheck className="h-5 w-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-amber-100 shadow-2xs flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              Repeat Calls Made
+            </span>
+            <div className="mt-1 text-2xl font-black text-amber-600">
+              {repeatCallsCount}
+            </div>
+            <span className="text-[10px] text-amber-600 font-semibold">
+              Across {repeatLeadsCount} repeat-called leads
+            </span>
+          </div>
+          <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
+            <Repeat className="h-5 w-5" />
+          </div>
+        </div>
       </div>
 
       {/* 6 KPI Summary Cards (Track-Specific) */}
@@ -734,6 +864,22 @@ export default function CounselorProfilePage() {
             <button
               type="button"
               onClick={() => {
+                setActiveTab('calls');
+                setStatusFilter('ALL');
+              }}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeTab === 'calls'
+                  ? 'bg-[#112a46] text-white shadow-xs'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              Calling History ({totalCallsCount})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab('tasks');
                 setStatusFilter('ALL');
               }}
@@ -912,6 +1058,73 @@ export default function CounselorProfilePage() {
                             <Edit className="h-4 w-4" />
                           </Link>
                         </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Tab: Calling History & Repeat Calls */}
+        {activeTab === 'calls' && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-gray-50/70">
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">#</th>
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">Student Name</th>
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">Phone Number</th>
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">Call Count</th>
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">First Called</th>
+                  <th className="px-4 py-3 text-[11px] font-bold text-gray-500 uppercase border-b border-gray-100">Last Called</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-xs">
+                {paginatedCalls.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
+                      No calling activity recorded in this date range.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedCalls.map((c, idx) => (
+                    <tr key={c.phoneNumber} className="hover:bg-gray-50/60">
+                      <td className="px-4 py-3 text-gray-400 font-semibold">{startIndex + idx + 1}</td>
+                      <td className="px-4 py-3 font-bold text-[#112a46]">{c.leadName}</td>
+                      <td className="px-4 py-3 font-semibold text-gray-700">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="h-3.5 w-3.5 text-indigo-500" />
+                          {c.phoneNumber}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                            c.count > 1
+                              ? 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
+                        >
+                          {c.count}x {c.count > 1 ? `(Repeat +${c.count - 1})` : '(First Call)'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-500">
+                        {new Date(c.firstCalledAt).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700 font-medium">
+                        {new Date(c.lastCalledAt).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </td>
                     </tr>
                   ))

@@ -4,6 +4,7 @@ import User from "@/models/User";
 import Student from "@/models/Student";
 import InstituteStudent from "@/models/InstituteStudent";
 import Task from "@/models/Task";
+import CallLog from "@/models/CallLog";
 import { ROLES } from "@/config/roles";
 import bcrypt from "bcryptjs";
 import { verifyApiAuth } from "@/utils/authGuard";
@@ -42,7 +43,7 @@ export async function GET(
       ],
     };
 
-    const [instituteLeads, academicLeads, tasks] = await Promise.all([
+    const [instituteLeads, academicLeads, tasks, callLogs] = await Promise.all([
       InstituteStudent.find(counselorFilter)
         .sort({ updatedAt: -1, createdAt: -1 })
         .lean(),
@@ -53,6 +54,9 @@ export async function GET(
         .sort({ createdAt: -1 })
         .select("title status priority dueDate createdAt")
         .lean(),
+      CallLog.find(counselorFilter)
+        .sort({ calledAt: -1 })
+        .lean(),
     ]);
 
     return NextResponse.json(
@@ -61,6 +65,7 @@ export async function GET(
         instituteLeads,
         academicLeads,
         tasks,
+        callLogs,
       },
       { status: 200 }
     );

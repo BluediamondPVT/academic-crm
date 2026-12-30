@@ -14,6 +14,7 @@ import {
 import { InstituteRecord } from '../types';
 import { getInstituteStatusBadge } from '../constants';
 import PaginationBar from '@/components/common/PaginationBar';
+import { logPhoneCall } from '@/utils/callTracker';
 
 const PAGE_SIZE = 20;
 
@@ -166,7 +167,15 @@ export default function InstituteTable({
                       {r.mobile ? (
                         <a
                           href={`tel:${r.mobile.replace(/[^\d+]/g, '')}`}
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            logPhoneCall({
+                              leadId: r._id || r.id,
+                              leadName: fullName,
+                              phoneNumber: r.mobile,
+                              track: 'institute',
+                            });
+                          }}
                           title={`Call ${r.mobile}`}
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800 hover:text-indigo-600 hover:underline transition-colors cursor-pointer"
                         >
