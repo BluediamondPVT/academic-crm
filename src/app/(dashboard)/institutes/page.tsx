@@ -44,6 +44,7 @@ export default function InstituteAdmissionsPage() {
   const [selectedBranch, setSelectedBranch] = useState<string>("all");
   const [selectedCourse, setSelectedCourse] = useState<string>("all");
   const [selectedCounselor, setSelectedCounselor] = useState<string>("all");
+  const [selectedFeeStatus, setSelectedFeeStatus] = useState<"all" | "pending" | "paid">("all");
   const defaultDateRange = getDateRangeForPreset("7days");
   const [startDate, setStartDate] = useState(defaultDateRange.startDate);
   const [endDate, setEndDate] = useState(defaultDateRange.endDate);
@@ -159,7 +160,15 @@ export default function InstituteAdmissionsPage() {
     new Set(students.map((s) => s.counselorName).filter(Boolean) as string[]),
   ).sort();
 
-  // Step 1: Non-date filters (Search, Branch, Course, Counselor)
+  const getStudentRemainingAmount = (student: InstituteRecord) => {
+    const fee = Number(student.courseFee) || 0;
+    const paid = Number(student.paidAmount) || 0;
+    return student.remainingAmount !== undefined
+      ? Number(student.remainingAmount)
+      : Math.max(0, fee - paid);
+  };
+
+  // Step 1: Non-date filters (Search, Branch, Course, Counselor, Fee Status)
   const baseFilteredStudents = students.filter((student) => {
     const fullName = [student.firstName, student.middleName, student.lastName]
       .filter(Boolean)
@@ -195,7 +204,19 @@ export default function InstituteAdmissionsPage() {
       selectedCounselor === "all" ||
       student.counselorName === selectedCounselor;
 
-    return matchesSearch && matchesBranch && matchesCourse && matchesCounselor;
+    const remainingAmt = getStudentRemainingAmount(student);
+    const matchesFeeStatus =
+      selectedFeeStatus === "all" ||
+      (selectedFeeStatus === "pending" && remainingAmt > 0) ||
+      (selectedFeeStatus === "paid" && remainingAmt <= 0);
+
+    return (
+      matchesSearch &&
+      matchesBranch &&
+      matchesCourse &&
+      matchesCounselor &&
+      matchesFeeStatus
+    );
   });
 
   const hasDateFilter = Boolean(startDate || endDate);
@@ -275,13 +296,7 @@ export default function InstituteAdmissionsPage() {
   const totalPaidAmount = admissionAmount + collectionAmount;
 
   const totalPendingBalance = filteredStudents.reduce((acc, curr) => {
-    const fee = Number(curr.courseFee) || 0;
-    const paid = Number(curr.paidAmount) || 0;
-    const rem =
-      curr.remainingAmount !== undefined
-        ? Number(curr.remainingAmount)
-        : Math.max(0, fee - paid);
-    return acc + rem;
+    return acc + getStudentRemainingAmount(curr);
   }, 0);
 
   // Prepare Export Data
@@ -662,6 +677,23 @@ export default function InstituteAdmissionsPage() {
                 setEndDate(e);
               }}
             />
+
+            {/* Pending / Fee Status Filter Dropdown */}
+            <div className="relative w-full sm:w-44">
+              <DollarSign className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <select
+                value={selectedFeeStatus}
+                onChange={(e) =>
+                  setSelectedFeeStatus(e.target.value as "all" | "pending" | "paid")
+                }
+                className="w-full pl-9 pr-7 py-2 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium transition-all bg-white appearance-none cursor-pointer text-gray-700"
+              >
+                <option value="all">All Fee Status</option>
+                <option value="pending">Pending Amount</option>
+                <option value="paid">Fully Paid</option>
+              </select>
+              <ChevronDown className="h-4 w-4 absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            </div>
           </div>
 
           {/* Right Action: Export Menu (Super Admin Only) */}

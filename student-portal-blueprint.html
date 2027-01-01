@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDIT Student Portal — Management Blueprint</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --navy: #112a46;
+      --text: #1e293b;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle top progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #e2e8f0;
+      z-index: 50;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--navy);
+      transition: width 0.1s linear;
+    }
+
+    /* Minimal Top Header */
+    .topbar {
+      position: fixed;
+      top: 18px;
+      left: 36px;
+      right: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-counter {
+      pointer-events: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 48px 84px;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 72px 48px 86px;
+      max-width: 1160px;
+      margin: 0 auto;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: slideFade 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideFade {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeItem {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes growBar {
+      from { width: 0%; }
+    }
+
+    @keyframes softPing {
+      0% { transform: scale(0.75); opacity: 0.55; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+
+    .slide.active .anim-1 { animation: fadeItem 0.4s 0.05s both; }
+    .slide.active .anim-2 { animation: fadeItem 0.4s 0.12s both; }
+    .slide.active .anim-3 { animation: fadeItem 0.4s 0.2s both; }
+    .slide.active .anim-4 { animation: fadeItem 0.4s 0.28s both; }
+    .slide.active .anim-bar { animation: growBar 0.9s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* Typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--indigo);
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      width: max-content;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 4.2vw, 50px);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      color: var(--navy);
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.8vw, 34px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+
+    .subtitle {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 640px;
+      margin-top: 10px;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 28px;
+      align-items: center;
+      margin-top: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 26px;
+    }
+
+    /* Clean Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #334155;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 13px 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+    }
+
+    .feature-list li strong {
+      color: var(--navy);
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .b-indigo { background: #eef2ff; color: #4338ca; }
+    .b-emerald { background: #ecfdf5; color: #047857; }
+    .b-amber { background: #fffbeb; color: #b45309; }
+    .b-slate { background: #f1f5f9; color: #334155; }
+
+    /* Browser / App Mockup */
+    .mockup-win {
+      background: var(--surface);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07);
+    }
+
+    .mockup-bar {
+      background: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .win-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+
+    .mockup-url {
+      margin-left: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .mockup-body {
+      padding: 18px;
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .pill-indigo { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .pill-red { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+
+    /* Table */
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    .mini-table th {
+      text-align: left;
+      padding: 9px 10px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+    .mini-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Clean Light GPS Box */
+    .gps-map-box {
+      position: relative;
+      height: 170px;
+      border-radius: 12px;
+      background: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .gps-ring {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(5, 150, 105, 0.45);
+      animation: softPing 2.4s infinite ease-out;
+    }
+    .gps-ring.delay { animation-delay: 1.2s; }
+
+    .gps-pin {
+      position: relative;
+      z-index: 2;
+      background: var(--navy);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(17, 42, 70, 0.18);
+    }
+
+    /* Marksheet Bars */
+    .topic-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .topic-name {
+      width: 84px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .topic-track {
+      flex: 1;
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .topic-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--navy);
+    }
+    .topic-pct {
+      width: 38px;
+      text-align: right;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    /* Minimal Bottom Controls */
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .ctrl-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--surface-soft);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: #1a3b61;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dot.active {
+      width: 22px;
+      background: var(--navy);
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand-pill">
+      <span class="brand-mark">B</span>
+      BDIT INSTITUTE • STUDENT PORTAL BLUEPRINT
+    </div>
+    <div class="slide-counter" id="slideCounter">01 / 08</div>
+  </div>
+
+  <div class="stage">
+
+    <!-- SLIDE 1: TITLE -->
+    <section class="slide active">
+      <div class="eyebrow anim-1">Management Proposal • 2026</div>
+      <h1 class="anim-2">BDIT Student Portal,<br />Smart Attendance &amp; Marksheet</h1>
+      <p class="subtitle anim-3">
+        A clean, self-service <strong>Student Web App</strong> inside our Academic CRM — connecting Counselors, BDIT Students, and Super Admin in one unified workflow.
+      </p>
+
+      <div class="grid-3 anim-4">
+        <div class="card">
+          <div class="step-badge b-indigo" style="margin-bottom: 12px;">1</div>
+          <h3 style="font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 6px;">New STUDENT Role</h3>
+          <p style="font-size: 13px; color: var(--muted); line-height: 1.55;">
+            Counselor creates portal ID &amp; password for admitted BDIT Institute students.
+          </p>
+        </div>
+        <div class="card">
+          <div class="step-badge b-emerald" style="margin-bottom: 12px;">2</div>
+          <h3 style="font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 6px;">GPS Punch-In &amp; Auto-Out</h3>
+          <p style="font-size: 13px; color: var(--muted); line-height: 1.55;">
+            Captures live location + distance in meters, with batch-wise automatic Punch Out.
+          </p>
+        </div>
+        <div class="card">
+          <div class="step-badge b-amber" style="margin-bottom: 12px;">3</div>
+          <h3 style="font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 6px;">Marksheet &amp; Certificate</h3>
+          <p style="font-size: 13px; color: var(--muted); line-height: 1.55;">
+            Super Admin manages topic-wise percentages, Grade, and Certificate visibility.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: ARCHITECTURE FLOW -->
+    <section class="slide">
+      <div class="eyebrow anim-1">End-to-End Workflow</div>
+      <h2 class="anim-2">How All 3 Roles Work Together</h2>
+      <p class="subtitle anim-2">Clear ownership across every step of the student lifecycle.</p>
+
+      <div class="grid-3 anim-3">
+        <div class="card" style="border-top: 3px solid var(--indigo);">
+          <span class="pill pill-indigo" style="margin-bottom: 14px;">Step 1 • Counselor</span>
+          <h3 style="font-size: 17px; font-weight: 800; color: var(--navy); margin-bottom: 12px;">Admission &amp; Login Setup</h3>
+          <ul class="feature-list">
+            <li><span class="step-badge b-indigo">✓</span><span>Admits student into BDIT Institute &amp; assigns Batch Timing.</span></li>
+            <li><span class="step-badge b-indigo">✓</span><span>Creates Student Portal ID &amp; Password directly in CRM.</span></li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-top: 3px solid var(--emerald);">
+          <span class="pill pill-green" style="margin-bottom: 14px;">Step 2 • Student App</span>
+          <h3 style="font-size: 17px; font-weight: 800; color: var(--navy); margin-bottom: 12px;">Self-Service Portal</h3>
+          <ul class="feature-list">
+            <li><span class="step-badge b-emerald">✓</span><span>Completes profile &amp; checks installment fee history.</span></li>
+            <li><span class="step-badge b-emerald">✓</span><span>GPS Punch-In, views own Attendance, Grade &amp; Certificate.</span></li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-top: 3px solid var(--amber);">
+          <span class="pill pill-amber" style="margin-bottom: 14px;">Step 3 • Super Admin</span>
+          <h3 style="font-size: 17px; font-weight: 800; color: var(--navy); margin-bottom: 12px;">Control &amp; Verification</h3>
+          <ul class="feature-list">
+            <li><span class="step-badge b-amber">✓</span><span>Monitors all students' Punch In/Out &amp; meter distance.</span></li>
+            <li><span class="step-badge b-amber">✓</span><span>Updates topic-wise Marksheet % &amp; approves Certificate.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: COUNSELOR CREATES LOGIN -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Module 1 • Account Setup</div>
+      <h2 class="anim-2">Counselor Creates Student ID &amp; Password</h2>
+
+      <div class="grid-2">
+        <ul class="feature-list anim-3">
+          <li>
+            <span class="step-badge b-indigo">1</span>
+            <div><strong>BDIT Admitted Students Only:</strong> Only confirmed BDIT Institute admissions receive Student Portal access.</div>
+          </li>
+          <li>
+            <span class="step-badge b-slate">2</span>
+            <div><strong>Simple Credential Setup:</strong> From the student's view page, Counselor clicks <em>"Create Student Login"</em> and sets ID + Password.</div>
+          </li>
+          <li>
+            <span class="step-badge b-emerald">3</span>
+            <div><strong>Automatic Routing:</strong> When the student signs in, they land directly on their dedicated <code>/student</code> dashboard.</div>
+          </li>
+        </ul>
+
+        <div class="mockup-win anim-4">
+          <div class="mockup-bar">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <div class="mockup-url">academic-crm / counselor / leads / view</div>
+          </div>
+          <div class="mockup-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <div>
+                <div style="font-size:15px; font-weight:800; color:var(--navy);">Tasleem Riyaz Katge</div>
+                <div style="font-size:11px; color:var(--muted);">Web Design &amp; Development • Batch: 4:00 PM – 5:00 PM</div>
+              </div>
+              <span class="pill pill-green">Admission</span>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:14px;">
+              <div style="font-size:12px; font-weight:800; color:var(--navy); margin-bottom:10px;">Create Student Portal Login</div>
+              <div style="display:grid; gap:8px; font-size:12px;">
+                <div style="background:#fff; border:1px solid var(--border); padding:8px 10px; border-radius:8px; color:#334155;">
+                  Login ID: <strong>tasleem@bditstudent.in</strong>
+                </div>
+                <div style="background:#fff; border:1px solid var(--border); padding:8px 10px; border-radius:8px; color:#334155;">
+                  Password: <strong>••••••••••</strong>
+                </div>
+                <div style="background:var(--navy); color:#fff; text-align:center; padding:9px; border-radius:8px; font-weight:700; margin-top:4px;">
+                  Activate Student Account
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: STUDENT PORTAL PROFILE & FEES -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Module 2 • Student Dashboard</div>
+      <h2 class="anim-2">Profile Completion &amp; Installment History</h2>
+
+      <div class="grid-2">
+        <div class="mockup-win anim-3">
+          <div class="mockup-bar">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <div class="mockup-url">academic-crm / student / dashboard</div>
+          </div>
+          <div class="mockup-body">
+            <div style="background:var(--navy); color:#fff; padding:14px 16px; border-radius:12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:14px; font-weight:800;">Welcome, Tasleem</div>
+                <div style="font-size:11px; color:#cbd5e1;">Profile Complete • Web Design Batch (4–5 PM)</div>
+              </div>
+              <span class="pill pill-green">Grade: A+</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;">
+              <div style="background:#f8fafc; padding:10px; border-radius:10px; border:1px solid var(--border);">
+                <div style="font-size:10px; color:var(--muted); font-weight:700;">TOTAL FEE</div>
+                <div style="font-size:15px; font-weight:800; color:var(--navy);">₹15,000</div>
+              </div>
+              <div style="background:#ecfdf5; padding:10px; border-radius:10px; border:1px solid #a7f3d0;">
+                <div style="font-size:10px; color:#047857; font-weight:700;">PAID (2 INST.)</div>
+                <div style="font-size:15px; font-weight:800; color:#047857;">₹10,000</div>
+              </div>
+              <div style="background:#fff1f2; padding:10px; border-radius:10px; border:1px solid #fecdd3;">
+                <div style="font-size:10px; color:#be123c; font-weight:700;">PENDING</div>
+                <div style="font-size:15px; font-weight:800; color:#be123c;">₹5,000</div>
+              </div>
+            </div>
+
+            <table class="mini-table">
+              <thead>
+                <tr><th>Installment</th><th>Date</th><th>Mode</th><th>Amount</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1st Installment</td><td>10 Dec 2026</td><td>UPI</td><td style="color:#059669;">₹5,000</td></tr>
+                <tr><td>2nd Installment</td><td>24 Dec 2026</td><td>Cash</td><td style="color:#059669;">₹5,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <ul class="feature-list anim-4">
+          <li>
+            <span class="step-badge b-indigo">1</span>
+            <div><strong>Profile Completion:</strong> Student fills and views personal details (DOB, Address, Qualification, Photo) right inside their portal.</div>
+          </li>
+          <li>
+            <span class="step-badge b-emerald">2</span>
+            <div><strong>Installment Transparency:</strong> Shows exact number of installments paid, payment dates, modes, and pending balance.</div>
+          </li>
+          <li>
+            <span class="step-badge b-amber">3</span>
+            <div><strong>Home Overview:</strong> Profile summary, Grade badge, and Certificate status appear cleanly on the main page.</div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: GPS PUNCH IN & DISTANCE -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Module 3 • GPS Attendance</div>
+      <h2 class="anim-2">Live Location Punch-In &amp; Meter Distance</h2>
+
+      <div class="grid-2">
+        <ul class="feature-list anim-3">
+          <li>
+            <span class="step-badge b-emerald">1</span>
+            <div><strong>Real-Time GPS Capture:</strong> Clicking <em>Punch In</em> captures the student's current Latitude &amp; Longitude.</div>
+          </li>
+          <li>
+            <span class="step-badge b-indigo">2</span>
+            <div><strong>Distance in Meters:</strong> System automatically calculates how many meters away the student is from BDIT Institute.</div>
+          </li>
+          <li>
+            <span class="step-badge b-slate">3</span>
+            <div><strong>Verified Attendance:</strong> Instantly distinguishes classroom attendance (e.g. 18m) from remote punches (1,420m).</div>
+          </li>
+        </ul>
+
+        <div class="card anim-4" style="padding: 18px;">
+          <div class="gps-map-box">
+            <div class="gps-ring"></div>
+            <div class="gps-ring delay"></div>
+            <div class="gps-pin">BDIT Center • 18 Meters Away</div>
+          </div>
+
+          <div style="margin-top: 14px; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div style="background:#f8fafc; border:1px solid var(--border); padding:12px; border-radius:12px;">
+              <div style="font-size:10px; color:var(--muted); font-weight:700;">PUNCH IN TIME</div>
+              <div style="font-size:18px; font-weight:800; color:var(--emerald); margin-top:2px;">04:02 PM</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid var(--border); padding:12px; border-radius:12px;">
+              <div style="font-size:10px; color:var(--muted); font-weight:700;">GPS DISTANCE</div>
+              <div style="font-size:18px; font-weight:800; color:var(--navy); margin-top:2px;">18 Meters</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: AUTO PUNCH OUT & SELF ATTENDANCE -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Batch Automation &amp; Self-View</div>
+      <h2 class="anim-2">Batch-Wise Auto Punch-Out &amp; Student Log</h2>
+
+      <div class="grid-2">
+        <div class="card anim-3">
+          <h3 style="font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 14px;">
+            Automated Batch Rule (No Manual Punch-Out)
+          </h3>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:14px; border-radius:12px;">
+              <div style="font-size:13px; font-weight:800; color:#047857;">Case A: Student Punches In (4:00 PM – 5:00 PM Batch)</div>
+              <div style="font-size:12.5px; color:#065f46; margin-top:4px; line-height:1.5;">
+                Punched In at <strong>4:02 PM</strong> → System automatically marks Punch Out at <strong>5:00 PM</strong>.
+              </div>
+            </div>
+            <div style="background:#fff1f2; border:1px solid #fecdd3; padding:14px; border-radius:12px;">
+              <div style="font-size:13px; font-weight:800; color:#be123c;">Case B: Student Does Not Punch In</div>
+              <div style="font-size:12.5px; color:#9f1239; margin-top:4px; line-height:1.5;">
+                No Punch In recorded → <strong>No Auto Punch Out</strong> is created. Day is marked <strong>Absent</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mockup-win anim-4">
+          <div class="mockup-bar">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <div class="mockup-url">academic-crm / student / my-attendance</div>
+          </div>
+          <div class="mockup-body">
+            <div style="font-size:13px; font-weight:800; color:var(--navy); margin-bottom:8px;">My Attendance History</div>
+            <table class="mini-table">
+              <thead>
+                <tr><th>Date</th><th>Punch In</th><th>Auto Out</th><th>Distance</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>31 Dec</td><td>04:02 PM</td><td>05:00 PM</td><td>18m</td><td><span class="pill pill-green">Present</span></td></tr>
+                <tr><td>30 Dec</td><td>04:05 PM</td><td>05:00 PM</td><td>24m</td><td><span class="pill pill-green">Present</span></td></tr>
+                <tr><td>29 Dec</td><td>—</td><td>—</td><td>—</td><td><span class="pill pill-red">Absent</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SUPER ADMIN ATTENDANCE MONITOR -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Module 4 • Admin Attendance</div>
+      <h2 class="anim-2">Centralized Attendance Monitor</h2>
+      <p class="subtitle anim-2">Super Admin can review all students' daily attendance, timings, and GPS distance in one view.</p>
+
+      <div class="mockup-win anim-3" style="margin-top: 22px;">
+        <div class="mockup-bar">
+          <span class="win-dot"></span>
+          <span class="win-dot"></span>
+          <span class="win-dot"></span>
+          <div class="mockup-url">academic-crm / admin / attendance</div>
+        </div>
+        <div class="mockup-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="font-size:14px; font-weight:800; color:var(--navy);">Today's Institute Attendance (31 Dec 2026)</div>
+            <div style="display:flex; gap:8px;">
+              <span class="pill pill-green">Present: 24</span>
+              <span class="pill pill-red">Absent: 4</span>
+            </div>
+          </div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Course &amp; Batch</th>
+                <th>Punch In</th>
+                <th>Auto Punch Out</th>
+                <th>Location Distance</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Tasleem Katge</td>
+                <td>Web Design (4–5 PM)</td>
+                <td>04:02 PM</td>
+                <td>05:00 PM</td>
+                <td><span class="pill pill-green">18m from Institute</span></td>
+                <td><span class="pill pill-green">Present</span></td>
+              </tr>
+              <tr>
+                <td>Noman Khan</td>
+                <td>MS Office (2–3 PM)</td>
+                <td>02:04 PM</td>
+                <td>03:00 PM</td>
+                <td><span class="pill pill-amber">1,420m away</span></td>
+                <td><span class="pill pill-green">Present</span></td>
+              </tr>
+              <tr>
+                <td>Shakeeb Shaikh</td>
+                <td>Tally (4–5 PM)</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><span class="pill pill-red">Absent</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: MARKSHEET & CERTIFICATE CONTROL -->
+    <section class="slide">
+      <div class="eyebrow anim-1">Module 5 • Marksheet &amp; Certificate</div>
+      <h2 class="anim-2">Topic-Wise Marksheet &amp; Certificate Control</h2>
+
+      <div class="grid-2">
+        <div class="mockup-win anim-3">
+          <div class="mockup-bar">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <div class="mockup-url">academic-crm / admin / marksheet-certificate</div>
+          </div>
+          <div class="mockup-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <div>
+                <div style="font-size:14px; font-weight:800; color:var(--navy);">Web Design — Topic Marksheet</div>
+                <div style="font-size:11px; color:var(--muted);">Super Admin Entry • Overall: 87.8% (Grade A+)</div>
+              </div>
+              <span class="pill pill-green">Certificate: ON</span>
+            </div>
+
+            <div class="topic-row">
+              <span class="topic-name">HTML</span>
+              <div class="topic-track"><div class="topic-fill anim-bar" style="width:92%;"></div></div>
+              <span class="topic-pct">92%</span>
+            </div>
+            <div class="topic-row">
+              <span class="topic-name">CSS</span>
+              <div class="topic-track"><div class="topic-fill anim-bar" style="width:88%;"></div></div>
+              <span class="topic-pct">88%</span>
+            </div>
+            <div class="topic-row">
+              <span class="topic-name">JavaScript</span>
+              <div class="topic-track"><div class="topic-fill anim-bar" style="width:85%;"></div></div>
+              <span class="topic-pct">85%</span>
+            </div>
+            <div class="topic-row">
+              <span class="topic-name">Bootstrap</span>
+              <div class="topic-track"><div class="topic-fill anim-bar" style="width:90%;"></div></div>
+              <span class="topic-pct">90%</span>
+            </div>
+            <div class="topic-row">
+              <span class="topic-name">jQuery</span>
+              <div class="topic-track"><div class="topic-fill anim-bar" style="width:84%;"></div></div>
+              <span class="topic-pct">84%</span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="feature-list anim-4">
+          <li>
+            <span class="step-badge b-indigo">1</span>
+            <div><strong>Topic-Wise Marks:</strong> Super Admin enters percentage for every course topic (e.g., HTML, CSS, JS, Bootstrap, jQuery).</div>
+          </li>
+          <li>
+            <span class="step-badge b-emerald">2</span>
+            <div><strong>Grade &amp; Percentage:</strong> Automatically calculates overall percentage and Grade shown to the student.</div>
+          </li>
+          <li>
+            <span class="step-badge b-amber">3</span>
+            <div><strong>Certificate Toggle:</strong> Certificate is visible on the Student Portal only when Super Admin enables it.</div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Clean Minimal Controls -->
+  <div class="controls">
+    <button class="ctrl-btn" id="prevBtn">← Prev</button>
+    <button class="ctrl-btn primary" id="playPauseBtn">Pause</button>
+    <div class="dots" id="dotsContainer"></div>
+    <button class="ctrl-btn" id="nextBtn">Next →</button>
+    <button class="ctrl-btn" id="fsBtn" title="Fullscreen (F11)">Fullscreen</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsContainer = document.getElementById('dotsContainer');
+    const slideCounter = document.getElementById('slideCounter');
+    const progressFill = document.getElementById('progressFill');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const fsBtn = document.getElementById('fsBtn');
+
+    const SLIDE_DURATION = 7500;
+    let current = 0;
+    let isPlaying = true;
+    let elapsed = 0;
+    let lastTick = performance.now();
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.addEventListener('click', () => goToSlide(idx));
+      dotsContainer.appendChild(dot);
+    });
+
+    const dots = Array.from(document.querySelectorAll('.dot'));
+
+    function goToSlide(index) {
+      slides[current].classList.remove('active');
+      dots[current].classList.remove('active');
+      current = (index + slides.length) % slides.length;
+      slides[current].classList.add('active');
+      dots[current].classList.add('active');
+      slideCounter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      elapsed = 0;
+      progressFill.style.width = '0%';
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      playPauseBtn.textContent = isPlaying ? 'Pause' : 'Play';
+      lastTick = performance.now();
+    }
+
+    prevBtn.addEventListener('click', () => goToSlide(current - 1));
+    nextBtn.addEventListener('click', () => goToSlide(current + 1));
+    playPauseBtn.addEventListener('click', togglePlay);
+
+    fsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') goToSlide(current + 1);
+      else if (e.key === 'ArrowLeft') goToSlide(current - 1);
+      else if (e.key === ' ') {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    function tick(now) {
+      const dt = now - lastTick;
+      lastTick = now;
+      if (isPlaying) {
+        elapsed += dt;
+        const pct = Math.min(100, (elapsed / SLIDE_DURATION) * 100);
+        progressFill.style.width = `${pct}%`;
+        if (elapsed >= SLIDE_DURATION) {
+          goToSlide(current + 1);
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
